@@ -57,7 +57,7 @@ El segundo criterio fundamental para la clasificación de redes es su escala fí
   A diferencia de las LAN, la subred y los hosts de una WAN generalmente pertenecen a entidades distintas, por ejemplo, una empresa administra los hosts y un proveedor de servicios de red (ISP, Internet Service Provider) opera la subred.
 
   \item \textbf{Interredes (Internetworks):} 
-  Una interred se forma cuando se interconectan múltiples redes individuales que pueden utilizar tecnologías subyacentes incompatibles. La interconexión se logra a través de puertas de enlace (gateways). Los routers operan en la capa de red como puertas de enlace para traducir y encaminar los paquetes entre las distintas redes. La Internet global constituye el ejemplo primario de una interred.
+  Una interred se forma cuando se interconectan múltiples redes individuales que pueden utilizar tecnologías  incompatibles. La interconexión se logra a través de puertas de enlace (gateways). Los routers operan en la capa de red como puertas de enlace para traducir y encaminar los paquetes entre las distintas redes. La Internet global constituye el ejemplo primario de una interred.
 \end{itemize}
 
 \begin{obs}[VPNs]
@@ -79,7 +79,7 @@ Un protocolo es un conjunto de reglas y convenciones que rigen el formato, el si
 \end{definicion}
 
 \begin{definicion}[Arquitectura de Red y Pila de Protocolos]
-Una arquitectura de red es el conjunto de capas y protocolos subyacentes que definen el funcionamiento de la red. Ni los detalles de implementación ni la especificación interna de las interfaces forman parte de la arquitectura. La lista de los protocolos específicos utilizados por un sistema, con un protocolo por capa, se denomina pila de protocolos.
+Una arquitectura de red es el conjunto de capas y protocolos que definen el funcionamiento de la red. Ni los detalles de implementación ni la especificación interna de las interfaces forman parte de la arquitectura. La lista de los protocolos específicos utilizados por un sistema, con un protocolo por capa, se denomina pila de protocolos.
 \end{definicion}
 
 \subsubsection{Aspectos de Diseño para las Capas}
@@ -91,7 +91,7 @@ Algunos de los aspectos clave de diseño que ocurren en las redes de computadora
   \item \textbf{Direccionamiento y nombramiento:} Dado que existen múltiples computadoras interconectadas, cada capa necesita un mecanismo para identificar unívocamente a los emisores y receptores involucrados en una transmisión específica. Este proceso se conoce como direccionamiento en las capas inferiores y nombramiento en las capas superiores.
   \item \textbf{Control de flujo y asignación de recursos:} Es imperativo contar con mecanismos que eviten que un emisor rápido sature o inunde de datos a un receptor lento, resolviéndose usualmente mediante retroalimentación. Asimismo, la red debe asignar los recursos compartidos (como el ancho de banda) de manera eficiente y gestionar la \textbf{congestión} cuando la cantidad de información a transmitir supera la capacidad del sistema.
   \item \textbf{Escalabilidad y adaptabilidad:} Con esto nos referimos a la capacidad de la red para crecer y adaptarse a un número creciente de usuarios, dispositivos y tráfico sin degradar significativamente el rendimiento, al igual que la posibilidad de mutar y adoptar nuevas tecnologías. Esto implica diseñar protocolos y arquitecturas que puedan manejar eficientemente el aumento de la carga, la expansión geográfica y la evolución de la red.
-  \item \textbf{Seguridad:} La seguridad en las comunicaciones de red abarca la protección de los datos y la infraestructura contra accesos no autorizados. Esto incluye la implementación de cifrado, autenticación, control de acceso, detección de intrusiones y políticas de seguridad para garantizar la confidencialidad e integridad de la información transmitida. 
+  \item \textbf{Seguridad:} La seguridad en las comunicaciones de red abarca la protección de los datos y la infraestructura contra accesos no autorizados, garantizando la confidencialidad e integridad de la información transmitida. Esto incluye la implementación de cifrado, autenticación, control de acceso y detección de intrusiones. 
 \end{itemize}
 
 Existen otros aspectos de diseño que son importantes en ciertas capas que no hemos mencionado, más no significa que sean menos importantes. Por ejemplo, la eficiencia espectral (maximizar la cantidad de datos transmitidos por unidad de tiempo) es un aspecto crítico en las capas físicas y de enlace de datos, mientras que la latencia y el ancho de banda son consideraciones clave en las capas superiores.
@@ -122,7 +122,7 @@ Un \textbf{servicio} es un conjunto de primitivas que una capa proporciona a la 
 
 \subsection{Modelos de Referencia}
 
-La arquitectura de las redes de computadoras se organiza y estandariza mediante modelos de referencia. Los dos modelos que analizaremos son el modelo OSI y el modelo TCP/IP. Aunque ya casi no se utilizan los protocolos asociados con el modelo OSI, el modelo en sí es bastante general y sigue siendo válido. Asimismo, las características en cada nivel siguen siendo muy importantes. El modelo TCP/IP tiene las propiedades opuestas: el modelo en sí no se utiliza mucho, pero los protocolos son usados ampliamente. Por esta razón veremos ambos elementos con detalle. Además, algunas veces podemos aprender más de los fracasos que de los éxitos.
+La arquitectura de las redes de computadoras se organiza y estandariza mediante modelos de referencia. Los dos modelos que analizaremos son el modelo OSI y el modelo TCP/IP. Aunque ya casi no se utilizan los protocolos asociados con el modelo OSI, el modelo en sí es bastante general y sigue siendo válido. Asimismo, las características en cada nivel siguen siendo muy importantes. El modelo TCP/IP tiene las propiedades opuestas: el modelo en sí no se utiliza mucho, pero los protocolos son usados ampliamente. Por esta razón veremos ambos elementos con detalle.
 
 \subsubsection{El Modelo de Referencia OSI}
 

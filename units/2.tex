@@ -11,10 +11,10 @@ Como mencionamos en la sección anterior, la capa física es la encargada de tra
 \begin{definicion}[Componentes de una señal]
   Una señal puede caracterizarse por los siguientes componentes:
   \begin{itemize}
-    \item Un \textbf{ciclo} de una señal es la porción de la señal que se repite periódicamente. Es decir, es el conjunto de puntos de la función que se repite a lo largo del tiempo.
+    \item Un \textbf{ciclo} de una señal es la porción de la señal que se repite periódicamente.
     \item El \textbf{periodo} mide el tiempo que tarda una onda en completar un ciclo. Se denota como $T$ y se mide en segundos.
     \item La \textbf{frecuencia} de una señal es la cantidad de veces que se repite un ciclo de la señal en un segundo. Se mide en Hertz (Hz) y es el inverso del periodo de la señal, es decir, $f = \frac{1}{T}$, donde $T$ es el periodo. Es importante destacar que hablar de la frecuencia de una señal solo tiene sentido si la misma es periódica.
-    \item La \textbf{amplitud} de una señal es la máxima variación de la magnitud física que representa la señal. Se mide en las mismas unidades que la magnitud física, por ejemplo, voltios para un voltaje o amperios para una corriente.
+    \item La \textbf{amplitud} de una señal es la máxima variación de la magnitud física que representa la señal. Se mide en las mismas unidades que la magnitud física, por ejemplo, voltios para un voltaje o amperios para una corriente. Es decir, $amplitud = \max(f(t)) - \min(f(t))$.
     \item La \textbf{longitud de onda} es la distancia que recorre la señal en un ciclo completo. Se denota como $\lambda$ y se mide en metros. La longitud de onda está relacionada con la frecuencia y la velocidad de propagación de la señal mediante la ecuación $\lambda = \frac{v}{f}$, donde $v$ es la velocidad de propagación de la señal en el medio.
   \end{itemize}
 \end{definicion}
@@ -49,12 +49,12 @@ Si todas las frecuencias de una señal se disminuyen de manera uniforme, la señ
 
   Este concepto también se utiliza para filtrar señales, por ejemplo en las comunicaciones de radio, donde se utilizan filtros de paso de banda para permitir que solo ciertas frecuencias pasen a través del canal, mientras que otras son bloqueadas.
 
-  Es estrictamente necesario diferenciar las dos interpretaciones del término en este contexto: el \textbf{ancho de banda analógico} refiere a la propiedad física del medio descrita anteriormente. En contraste, el \textbf{ancho de banda digital} refiere a la tasa máxima de transferencia de datos de un canal, medida en bits por segundo (bps). Un canal con un mayor ancho de banda analógico permite alcanzar un mayor ancho de banda digital, pero el límite exacto de la tasa de transmisión (bps) estará acotado matemáticamente por el ancho de banda en Hz y el nivel de ruido presente en el medio.
+  Es estrictamente necesario diferenciar las dos interpretaciones del término en este contexto: el \textbf{ancho de banda analógico} refiere a la propiedad física del medio descrita anteriormente. En contraste, el \textbf{ancho de banda digital} refiere a la tasa máxima de transferencia de datos de un canal, medida en bits por segundo (bps). Un canal con un mayor ancho de banda analógico permite alcanzar un mayor ancho de banda digital.
 \end{definicion}
 
 \subsubsection{La Tasa de Datos Máxima de un Canal}
 
-La capacidad de transmisión de un canal está restringida matemáticamente por su ancho de banda analógico y por la presencia de interferencias en el medio físico. Existen dos teoremas fundamentales en la teoría de la información que establecen el límite superior de la tasa de datos, diferenciando entre canales ideales y canales con ruido.
+La capacidad de transmisión de un canal está restringida por su ancho de banda analógico y por la presencia de interferencias en el medio físico. Existen dos teoremas fundamentales en la teoría de la información que establecen el límite superior de la tasa de datos, diferenciando entre canales ideales y canales con ruido.
 
 \begin{teo}[Teorema de Nyquist]
 En un canal ideal (libre de ruido) con un ancho de banda finito $B$, la señal filtrada puede reconstruirse por completo tomando exactamente $2B$ muestras por segundo. Si la señal transmitida consta de $V$ niveles discretos, la tasa de datos máxima está dada por:
