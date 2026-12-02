@@ -1,0 +1,172 @@
+\section{Capa de Transporte}
+
+El objetivo principal de la capa es proporcionar un servicio de transporte de datos eficiente y confiable desde el proceso de origen hasta el proceso de destino, independientemente de la red física.
+
+La capa de red opera en el nivel de host a host ofreciendo un servicio el cual pierde paquetes, los entrega en desorden o los duplica. La capa de transporte actúa como un corrector, tomando este servicio de red deficiente y mejorándolo hasta alcanzar la calidad solicitada por las aplicaciones de usuario. Esto independiza completamente a los programadores de aplicaciones de la tecnología, el diseño y las imperfecciones de la subred.
+
+\subsection{Responsabilidades y Funciones Principales}
+
+Para abstraer las limitaciones de la capa de red y establecer una comunicación de extremo a extremo, la entidad de transporte implementa las siguientes soluciones:
+
+\begin{itemize}
+    \item \textbf{Direccionamiento y multiplexación:} La capa de red enruta paquetes hacia una máquina utilizando una dirección IP. La capa de transporte extiende esta entrega hasta un proceso de aplicación específico utilizando identificadores numéricos denominados puertos. Esto permite multiplexar múltiples flujos de datos de distintas aplicaciones sobre una única conexión de red en el emisor, y demultiplexarlos correctamente en el receptor.
+    \item \textbf{Establecimiento y liberación de conexiones:} En servicios orientados a la conexión, la capa de transporte gestiona el estado lógico de la comunicación. Resuelve problemas críticos de la red, como la aparición repentina de paquetes duplicados retrasados provenientes de conexiones antiguas, utilizando algoritmos formales para establecer y cerrar las conexiones de manera segura.
+    \item \textbf{Control de errores y secuenciamiento:} Protege la integridad de los datos frente a las fallas de la capa de red. Divide los mensajes de la capa de aplicación en segmentos y les asigna números de secuencia. Utiliza checksums para detectar corrupción, y mecanismos de acuse de recibo (ACK) junto con temporizadores para forzar la retransmisión de segmentos perdidos, garantizando la entrega y el reensamblado en el orden original.
+    \item \textbf{Control de flujo:} Soluciona el problema de la asimetría de velocidad entre los extremos. Previene que un emisor rápido sature los buffers de un receptor lento, empleando un esquema de ventana deslizante donde el receptor comunica explícitamente cuánta memoria tiene disponible para recibir datos nuevos.
+    \item \textbf{Control de congestión:} A diferencia del control de flujo (que protege al receptor), el control de congestión protege a la red en sí. Evita el colapso operativo de la subred reduciendo la tasa de transmisión de los emisores cuando se detectan pérdidas de segmentos, asumiendo la pérdida como el síntoma primario de congestión en los routers intermedios.
+\end{itemize}
+
+A nivel de implementación, la capa de transporte expone estos servicios a los programas de usuario a través de primitivas de red, estandarizadas hoy en día mediante la interfaz de Sockets. La arquitectura de Internet ofrece dos protocolos principales en esta capa que implementan estas soluciones de forma diferente: UDP y TCP.
+
+\begin{obs}
+  Sabemos que hay una similitud muy marcada entre la capa de transporte y la capa de red, entonces surge la pregunta: ¿por qué no se implementa la capa de transporte dentro de la capa de red? La respuesta es que la capa de red se abstrae de la lógica interna de cada host (actuando sobre todo en los routers), es decir, no tiene conocimiento de los procesos de aplicación que se ejecutan en cada host. Esta es otra decisión de diseño que se justifica por la necesidad de mantener la independencia entre dos entidades que pueden mutar de maneras muy diferentes.
+\end{obs}
+
+\subsection{User Datagram Protocol (UDP)}
+
+El protocolo UDP proporciona el mecanismo principal de comunicación entre programas de aplicación. Extiende las funcionalidades del protocolo de red, permitiendo distinguir entre múltiples procesos dentro de un mismo host.
+
+UDP implementa un modelo de entrega de datagramas sin conexión y no confiable. No emplea acuses de recibo, no garantiza el ordenamiento en la entrega de los mensajes y carece de control de flujo. En consecuencia, los datagramas pueden perderse, duplicarse, llegar desordenados o a una frecuencia superior a la que el receptor puede procesar. Todo programa que emplee UDP asume la responsabilidad de manejar estas cuestiones.
+
+\subsubsection{Puertos, Multiplexación y Demultiplexación}
+Para interactuar de manera consistente con sistemas operativos con soporte de multiprogramación, UDP no direcciona procesos directamente, dado que estos se crean y destruyen dinámicamente. En su lugar, utiliza puntos de destino abstractos denominados \textbf{puertos}.
+
+\begin{itemize}
+    \item Cada puerto se identifica de manera unívoca mediante un número entero positivo de 16 bits.
+    \item Estructuralmente en el sistema operativo, los puertos funcionan como colas de búfer finito. El acceso a los mismos suele ser síncrono, produciendo el bloqueo del proceso consumidor en caso de carecer de datos disponibles para lectura.
+    \item \textbf{Demultiplexación basada en tupla de 2 elementos:} UDP demultiplexa inspeccionando únicamente el par \texttt{(IP destino, Puerto destino)}, ignorando la IP y el puerto de origen. En consecuencia, un único proceso receptor puede recibir en un mismo puerto.
+    \item Si el puerto de destino no está en uso por ningún proceso, el datagrama se descarta y la capa de red responde al emisor mediante un mensaje \textbf{ICMP Destination Unreachable (Port Unreachable)}. Si la cola del puerto se encuentra llena, el datagrama se descarta silenciosamente.
+\end{itemize}
+
+\subsubsection{Formato del Datagrama UDP}
+Un datagrama UDP consta de una cabecera fija de 8 octetos y un área de datos de longitud variable. La cabecera se subdivide en cuatro campos de 16 bits:
+
+\begin{enumerate}
+    \item \textbf{Source port:} Campo opcional. Especifica el puerto de retorno para eventuales respuestas. Si la aplicación remitente prescinde de su uso, el campo debe contener el valor cero.
+    \item \textbf{Destination port:} Campo obligatorio. Establece el puerto del proceso receptor en la máquina de destino.
+    \item \textbf{Length:} Entero que cuantifica la longitud total del datagrama en octetos, incluyendo cabecera y datos. Su valor mínimo admisible es 8.
+    \item \textbf{Checksum:} Campo para validación de integridad. En IPv4 su uso es opcional (si no se calcula, se rellena con ceros). En IPv6 su cálculo es obligatorio debido a que su cabecera no posee suma de verificación propia. Dado que el algoritmo computa la suma en complemento a uno, existen dos representaciones para el cero: si el resultado del cálculo es cero (todos los bits en cero), se transmite con todos los bits en uno para distinguirlo de la ausencia del cálculo.
+\end{enumerate}
+
+\subsubsection{Pseudo-cabecera y Violación del Principio de Capas}
+Para el cálculo del checksum, el protocolo construye temporalmente en memoria un bloque donde antepone una pseudo-cabecera de 12 octetos al datagrama UDP y añade, únicamente si la longitud total en octetos es impar, un octeto de ceros de relleno (padding) al final para forzar un múltiplo de 16 bits. Ni la pseudo-cabecera ni el octeto de relleno forman parte del datagrama real ni se transmiten por la red: una vez computado el checksum y escrito en la cabecera UDP, ambos elementos se descartan y solo el datagrama original (cabecera de 8 octetos y datos) desciende a la capa IP. La pseudo-cabecera abarca:
+\begin{itemize}
+    \item \textbf{Source IP Address} y \textbf{Destination IP Address}.
+    \item \textbf{Protocol} (código constante 17 para UDP, precedido por un octeto en cero).
+    \item \textbf{UDP Length} (longitud del datagrama UDP real, excluyendo la pseudo-cabecera).
+\end{itemize}
+
+En el destino, la capa UDP vuelve a reconstruir esta misma estructura temporal en memoria utilizando las direcciones IP entregadas por la capa de red para verificar la suma. La utilización de la pseudo-cabecera tiene como objeto validar estrictamente que el datagrama arribó tanto al host correcto como al puerto correcto. No obstante, al requerir que la capa UDP manipule las direcciones de origen y destino de la capa de red (IP) para computar el checksum, se incurre en una violación explícita al principio de independencia de capas. Esto se justifica como una excepción de diseño en pos de una verificación robusta sin sacrificar eficiencia.
+
+\subsubsection{Asignación de Puertos}
+La resolución de la identidad de los puertos para la comunicación se gestiona mediante un enfoque híbrido:
+\begin{itemize}
+    \item \textbf{Asignación universal (Well-known ports):} Los números de puerto en el segmento inferior están reservados y asignados globalmente por una autoridad central a protocolos estándar. Estos generalmente están por debajo de 1024.
+    \item \textbf{Dynamic binding:} Los valores enteros superiores quedan disponibles para que el sistema operativo los asigne dinámicamente a los procesos efímeros bajo demanda.
+\end{itemize}
+
+\subsection{Transmission Control Protocol (TCP)}
+
+TCP proporciona un servicio de entrega de flujo confiable. La interfaz de TCP se caracteriza por cinco propiedades fundamentales:
+\begin{itemize}
+    \item \textbf{Orientación a flujo:} La entrega se realiza como una secuencia continua de octetos, garantizando que el receptor reciba exactamente la misma secuencia transmitida por el emisor.
+    \item \textbf{Conexión de circuito virtual:} Establece un canal lógico dedicado de extremo a extremo previo a la transmisión.
+    \item \textbf{Transferencia en búfer:} TCP es libre de segmentar el flujo de datos independientemente de los tamaños de transferencia de la aplicación, acumulando octetos en búferes para maximizar la eficiencia de los datagramas.
+    \item \textbf{Flujo no estructurado:} No preserva límites de registro ni estructuras de datos de la capa de aplicación.
+    \item \textbf{Conexión Full-Duplex:} Permite transferencias concurrentes e independientes en ambas direcciones.
+\end{itemize}
+
+\subsubsection{Abstracción de Conexión, Puertos y Endpoints}
+A diferencia de UDP, TCP no direcciona puertos individuales aislados, sino \textbf{conexiones}. Una conexión se define unívocamente mediante un par de \textbf{endpoints}. Un endpoint es una tupla compuesta por una dirección IP y un puerto TCP. 
+
+Consecuentemente, el mismo número de puerto local puede ser compartido simultáneamente por múltiples conexiones, siempre y cuando el endpoint remoto o el puerto remoto difieran. El establecimiento de la comunicación requiere que una aplicación ejecute una apertura pasiva y la contraparte una apertura activa (por ejemplo en los sockets de C se utiliza \texttt{listen()} para la escucha de conexiones entrantes y \texttt{connect()} para la conexión activa).
+
+\subsubsection{Ventanas Deslizantes}
+TCP garantiza la entrega sin pérdidas, duplicados ni desordenamientos mediante acuse de recibo con retransmisión. Para evadir los altos tiempos de inactividad de red (en los momentos que se esperan los acuses de recibo, sobre todo con latencias altas), se implementa una \textbf{ventana deslizante}.
+\begin{itemize}
+    \item El emisor mantiene tres punteros que delimitan: octetos enviados y confirmados, octetos enviados pero no confirmados, y octetos no enviados que caen dentro del límite permitido.
+    \item Las confirmaciones (ACKs) son \textbf{acumulativas}: cada ACK especifica el número de secuencia del próximo octeto que el receptor espera recibir, confirmando implícitamente la recepción exitosa de la secuencia contigua previa.
+    \item \textbf{Control de flujo:} La ventana de TCP es de tamaño variable. En cada segmento, el receptor incluye un anuncio de ventana que informa su espacio de búfer disponible actual. Un anuncio de tamaño cero detiene la transmisión del emisor temporalmente.
+\end{itemize}
+
+\subsubsection{Formato del Segmento TCP}
+La cabecera TCP contiene:
+\begin{itemize}
+    \item \textbf{Source port y destination port} (16 bits c/u).
+    \item \textbf{Sequence number} (32 bits): Posición en el flujo emisor del primer octeto de datos del segmento.
+    \item \textbf{Acknowledgement number} (32 bits): Número del próximo octeto esperado en el flujo inverso.
+    \item \textbf{HLEN} (4 bits): Longitud de la cabecera en múltiplos de 32 bits.
+    \item \textbf{Flags:} URG (datos urgentes), ACK (campo de confirmación válido), PSH (forzar push), RST (resetear conexión), SYN (sincronizar secuencias), FIN (fin de flujo).
+    \item \textbf{Window} (16 bits): Búfer de recepción disponible.
+    \item \textbf{Checksum:} Verificación de integridad. Al igual que UDP, requiere una pseudo-cabecera (IP origen, IP destino, protocolo, longitud TCP) extraída del datagrama IP para validar el destino estricto.
+    \item \textbf{Urgent pointer:} Indica la posición del último octeto urgente en el flujo de datos. El receptor puede priorizar la entrega de estos datos al proceso de aplicación.
+    \item \textbf{Opciones:} Utilizado principalmente durante el establecimiento para negociar el Maximum Segment Size (MSS) y evitar la fragmentación IP.
+\end{itemize}
+
+\subsubsection{Cálculo Adaptativo de Retransmisiones y Timeouts}
+Dado que los retardos de enrutamiento en Internet fluctúan, el emisor TCP monitorea constantemente el tiempo de ida y vuelta (Round Trip Time, RTT) de los segmentos confirmados para ajustar dinámicamente su temporizador de retransmisión (timeout).
+
+Las primeras implementaciones de TCP utilizaban un factor de ponderación constante $\alpha$ ($0 \leq \alpha < 1$) para suavizar el promedio del $RTT$, y un factor multiplicador fijo $\beta$ (típicamente $\beta=2$) para fijar el tiempo de espera:
+$$RTT = \alpha \cdot Old\_RTT + (1 - \alpha) \cdot Sample$$
+$$Timeout = \beta \cdot RTT$$
+donde $Sample$ es el tiempo medido entre el envío de un segmento y la recepción de su \texttt{ACK}, y $Old\_RTT$ es la estimación previa.
+
+Este esquema presenta dos problemas: el multiplicador fijo $\beta$ no se adapta bien a redes con alta variabilidad en los retardos, y las retransmisiones introducen la \textbf{ambigüedad del acuse de recibo}. Cuando un segmento vence su timer y es retransmitido, al llegar posteriormente un \texttt{ACK} el emisor no puede distinguir si corresponde al envío original retrasado o a la retransmisión: medir el $Sample$ desde el primer envío inflaría artificialmente el $RTT$ con el tiempo de espera del timer, mientras que medirlo desde el reintento podría subestimar el $RTT$ real si el \texttt{ACK} pertenecía al paquete original.
+
+Para resolver esta ambigüedad se aplica el \textbf{algoritmo de Karn}:
+\begin{enumerate}
+    \item \textbf{Exclusión de muestras retransmitidas:} Si un segmento requirió al menos una retransmisión, al recibir su \texttt{ACK} el emisor ignora esa medición y no actualiza la estimación del $RTT$.
+    \item \textbf{Retroceso exponencial:} Cada vez que vence el temporizador de un mismo segmento y debe retransmitirse, el emisor duplica el valor del timeout actual (hasta un tope máximo) y conserva ese valor aumentado incluso tras confirmarse el segmento retransmitido. Recién cuando logra transmitir un nuevo segmento que es confirmado al primer intento (sin retransmisiones), toma una muestra limpia y retoma el cálculo normal del timeout.
+\end{enumerate}
+
+Asimismo, las implementaciones modernas reemplazan el factor fijo $\beta$ estimando tanto el promedio suavizado como el desvío estándar ($DEV$) del $RTT$, logrando adaptarse a picos de varianza en la red:
+$$DIFF = Sample - Old\_RTT$$
+$$Smoothed\_RTT = Old\_RTT + \delta \cdot DIFF$$
+$$DEV = Old\_DEV + \rho (|DIFF| - Old\_DEV)$$
+$$Timeout = Smoothed\_RTT + q \cdot DEV$$
+donde $\delta$ y $\rho$ son fracciones inversas de potencias de 2 y $q = 4$.
+
+\subsubsection{Respuesta a la Congestión}
+Mientras que el control de flujo evita saturar al receptor, el \textbf{control de congestión} evita saturar los routers intermedios de la red. Para ello, el emisor mantiene en su memoria local una variable de estado denominada \textbf{ventana de congestión}, la cual limita la cantidad de octetos en tránsito sin confirmar que el emisor considera seguro inyectar en la red.
+
+En todo momento, la cantidad máxima de datos sin confirmar que el emisor puede mantener en vuelo queda acotada por el mínimo entre la capacidad del receptor y la capacidad estimada de la red:
+$$Ventana\_Permitida = \min(Anuncio\_de\_Receptor, Ventana\_de\_Congestion)$$
+
+Dado que TCP asume toda pérdida de segmento como síntoma de congestión en los routers, ajusta su ventana de congestión mediante tres mecanismos coordinados:
+\begin{itemize}
+    \item \textbf{Decremento multiplicativo:} Ante una pérdida por timeout, el emisor guarda la mitad de la ventana de congestión vigente como $Umbral = Ventana\_de\_Congestion / 2$, reduce la $Ventana\_de\_Congestion$ a un único segmento (MSS) y aplica retroceso exponencial al temporizador de retransmisión.
+    \item \textbf{Slow start:} Al iniciar una conexión nueva o tras reducir la ventana a un segmento luego de una pérdida, el emisor incrementa $Ventana\_de\_Congestion$ en un segmento por cada \texttt{ACK} recibido. Esto produce un crecimiento exponencial (duplicando la ventana en cada ciclo $RTT$) para recuperar rápidamente el ancho de banda disponible hasta alcanzar el umbral fijado.
+    \item \textbf{Congestion avoidance:} Una vez que $Ventana\_de\_Congestion$ alcanza o supera el umbral, el emisor detiene el crecimiento exponencial para no volver a saturar la red y pasa a un crecimiento lineal, incrementando la ventana en un único segmento por cada ciclo $RTT$ completo confirmado.
+\end{itemize}
+
+\subsubsection{Manejo del Estado de la Conexión}
+La administración del ciclo de vida de la conexión se realiza mediante intercambios precisos de segmentos de control:
+\begin{itemize}
+    \item \textbf{Establecimiento (Three-way Handshake):} Se utilizan tres mensajes (\texttt{SYN}, \texttt{SYN+ACK}, \texttt{ACK}) para sincronizar ambos extremos. Durante este proceso, cada máquina elige y transmite un \textbf{Initial Sequence Number (ISN)} aleatorio. El uso de valores aleatorios previene que datagramas retrasados pertenecientes a conexiones previas interfieran con el flujo de datos de la conexión actual.
+    \item \textbf{Cierre de conexión:} Utiliza un protocolo modificado de cuatro pasos (\texttt{FIN}, \texttt{ACK}, \texttt{FIN}, \texttt{ACK}). Dado que TCP es full-duplex, el cierre se gestiona por dirección. Cuando una aplicación alcanza el fin de sus datos, transmite un segmento \texttt{FIN}. El extremo remoto lo confirma (\texttt{ACK}) pero puede continuar enviando datos en sentido inverso hasta que su respectiva aplicación también emita un segmento \texttt{FIN} para cerrar la conexión por completo.
+    \item \textbf{Reset:} Se invoca mediante el flag \texttt{RST} en el segmento. Produce una desconexión anormal e instantánea, abortando la transferencia en ambas direcciones simultáneamente y liberando los recursos y búferes del sistema operativo sin demoras.
+\end{itemize}
+
+\subsubsection{Silly Window Syndrome y Prevención}
+El \textbf{Silly Window Syndrome} es una degradación del rendimiento que ocurre cuando el emisor o el receptor procesan datos lentamente, provocando la transmisión continua de segmentos con una carga útil mínima (por ejemplo, de un solo octeto). Esto consume ancho de banda innecesario debido a la desproporción entre la cabecera del protocolo y los datos reales, multiplicando el esfuerzo computacional de procesamiento.
+
+Las especificaciones imponen heurísticas en ambos extremos para evitar este fenómeno:
+\begin{itemize}
+    \item \textbf{Lado receptor:} El receptor suprime las actualizaciones de ventanas pequeñas. Luego de anunciar una ventana de tamaño cero, espera a que el búfer acumule espacio libre equivalente al 50\% de su capacidad total, o al menos el tamaño de un segmento máximo (MSS), antes de enviar un nuevo anuncio de ventana. Adicionalmente, implementa \textbf{Delayed ACKs} (con un límite máximo de 500 ms) para reducir el tráfico de confirmaciones y permitir que las actualizaciones de ventana viajen con datos útiles.
+    \item \textbf{Lado emisor (algoritmo de Nagle):} Retrasa la transmisión de fragmentos pequeños. Si la aplicación genera datos en cantidades ínfimas y existe información no confirmada en la red, el emisor acumula los octetos en su búfer. TCP no transmitirá un nuevo segmento hasta que logre llenar un MSS completo o hasta que reciba el ACK de los datos enviados previamente.
+\end{itemize}
+
+\subsection{Comparación entre UDP y TCP}
+\begin{center}
+\begin{tabular}{|p{4cm}|p{4.2cm}|p{5.8cm}|}
+\hline
+\textbf{Característica} & \textbf{UDP} & \textbf{TCP} \\ \hline
+\textbf{Modelo de servicio} & Sin conexión, orientado a datagramas. & Orientado a conexión (3-way handshake), flujo continuo de octetos. \\ \hline
+\textbf{Confiabilidad} & No confiable (sin ACK ni retransmisión). & Confiable (secuenciamiento, ACK acumulativos y retransmisión adaptativa). \\ \hline
+\textbf{Ordenamiento} & No garantiza orden de entrega. & Garantiza entrega ordenada al proceso receptor. \\ \hline
+\textbf{Control de flujo y congestión} & Inexistentes. & Ventana deslizante dinámica (flujo) y \texttt{cwnd}/\texttt{ssthresh} (congestión). \\ \hline
+\textbf{Demultiplexación} & Tupla de 2 elementos: \texttt{(IP dest, Puerto dest)}. & Tupla de 4 elementos: \texttt{(IP orig, Puerto orig, IP dest, Puerto dest)}. \\ \hline
+\textbf{Cabecera} & Fija de 8 octetos (baja sobrecarga). & Variable de 20 a 60 octetos. \\ \hline
+\textbf{Casos de uso típicos} & DNS, DHCP, VoIP, streaming en tiempo real, juegos en línea. & HTTP/HTTPS, SMTP, SSH, FTP, transferencias de zona DNS (\texttt{AXFR}). \\ \hline
+\end{tabular}
+\end{center}

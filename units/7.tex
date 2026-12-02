@@ -1,0 +1,266 @@
+\section{Domain Name System (DNS)}
+
+DNS es un protocolo que tiene como objetivo traducir nombres de dominio en direcciones IP y viceversa. Por ejemplo, cuando un usuario ingresa una URL en su navegador, el navegador obtiene la dirección IP del servidor web correspondiente a esa URL mediante el protocolo DNS para luego establecer una conexión mediante TCP/IP.
+
+Es importante destacar que cuando hablamos de DNS, también podemos referirnos a la implementación concreta del protocolo, es decir, a los servidores DNS que se encargan de realizar la traducción y la arquitectura de este sistema. En este sentido, podemos destacar que DNS es un sistema jerárquico y distribuido, lo que significa que no existe un único servidor que contenga toda la información. En cambio, existen múltiples servidores que se organizan en una estructura jerárquica, donde cada nivel de la jerarquía tiene autoridad sobre un conjunto específico de nombres de dominio.
+
+\subsection{Estructura Jerárquica}
+La estructura jerárquica de DNS resuelve el problema de la escalabilidad y la eficiencia en la resolución de nombres mediante delegación de autoridad. La jerarquía se organiza en los siguientes niveles:
+
+\begin{itemize}
+    \item \textbf{Nivel raíz (.):} Su función no es conocer dominios específicos, sino servir como punto de partida, dirigiendo las consultas hacia los servidores de los Top Level Domains (TLD). Físicamente son operados por organizaciones como ICANN, Verisign y el ISC.
+    \item \textbf{Top Level Domain:} Gestionan los dominios de nivel superior (gTLD como \texttt{.com}, \texttt{.org} (generic) y ccTLD como \texttt{.ar} (country code)). Estos servidores contienen exclusivamente los registros de delegación (NS, Name Server) hacia los servidores autoritativos de los dominios registrados bajo su extensión. Son administrados por entidades como Verisign, PIR, Afilias o los estados.
+    \item \textbf{Servidores Autoritativos:} Contienen la base de datos concreta para un dominio específico (ej. \texttt{example.com}). Aquí residen los mapeos reales de nombres a direcciones IP (registros A/AAAA), servidores de correo (MX), entre otros. Estos servicios son proporcionados por organizaciones que se encargan del registro de dominios y alojamiento web.
+    \item \textbf{Subdominios y Delegación Lógica:} Arquitectónicamente a nivel de la red global, los subdominios (ej. \texttt{blog.example.com}) no constituyen un nivel independiente. Son extensiones lógicas del espacio de nombres. El administrador de un servidor autoritativo puede resolverlos directamente en su propio archivo de zona, o bien, delegar la autoridad de ese subdominio hacia un servidor DNS interno o externo creando registros NS adicionales.
+\end{itemize}
+
+\subsection{Flujo de Resolución de Nombres}
+Antes de describir el proceso que se lleva a cabo para resolver un nombre de dominio, vamos a definir los distintos tipos de actores que participan en este proceso:
+\begin{itemize}
+    \item \textbf{Usuario final (Stub Resolver):} Es el cliente (componente del sistema operativo o navegador) que origina la consulta recursiva hacia su servidor DNS configurado.
+    \item \textbf{Resolver (Servidor Recursivo):} Es el servidor intermediario que asume la carga de trabajo. Recibe la consulta recursiva del cliente, verifica su caché local y, si no posee el dato, ejecuta una secuencia de consultas iterativas por la jerarquía DNS hasta obtener el registro solicitado.
+    \item \textbf{Servidores Autoritativos:} Son servidores que operan con la recursión deshabilitada y poseen autoridad sobre una porción específica del espacio de nombres. Se diferencian según el nivel jerárquico de su zona (raíz, TLD o dominio específico) y responden únicamente con información que les pertenece.
+\end{itemize}
+Vale aclarar que un usuario puede ser su propio resolver.
+
+Con este contexto, el flujo de resolución de nombres de dominio se puede describir de la siguiente manera:
+\begin{enumerate}
+    \item El usuario final realiza una consulta (por ejemplo, el registro tipo A para \texttt{www.example.com}) a su resolver configurado.
+    \item El resolver verifica si la respuesta válida existe en su caché local. Si la encuentra, la devuelve y el proceso termina. Si no, inicia la búsqueda iterativa.
+    \item El resolver envía exactamente la misma consulta completa (\texttt{www.example.com}) a un servidor raíz.
+    \item El servidor raíz no conoce la IP del host. Analiza el dominio de nivel superior (\texttt{.com}) y responde con una referencia (delegación), entregando las direcciones IP de los servidores TLD correspondientes.
+    \item El resolver contacta al servidor TLD indicado enviando, nuevamente, la consulta completa (\texttt{www.example.com}).
+    \item El servidor TLD tampoco posee el registro A, pero sabe qué servidores administran la zona \texttt{example.com}. Devuelve al resolver los registros NS del servidor autoritativo del dominio.
+    \item El resolver envía la consulta final (\texttt{www.example.com}) al servidor autoritativo.
+    \item El servidor autoritativo procesa la consulta en su archivo de zona local y responde con la dirección IP exacta.
+    \item El resolver almacena esta respuesta en su caché (por el tiempo dictaminado en el TTL del registro) y entrega la dirección IP al usuario final para que establezca la conexión TCP/IP.
+\end{enumerate}
+
+\begin{obs}
+  Las consultas que un servidor puede realizar a otros servidores pueden ser de dos tipos:
+  \begin{itemize}
+    \item \textbf{Iterativa:} El servidor responde con la mejor información que posee, ya sea la respuesta final o una referencia hacia otro servidor que pueda tener la información.
+    \item \textbf{Recursiva:} El servidor asume la responsabilidad de completar la búsqueda por sí mismo. Si no posee la respuesta, contacta a otros servidores de manera iterativa hasta obtener el resultado final y lo devuelve al cliente que realizó la consulta.
+  \end{itemize}
+\end{obs}
+
+\subsection{Disponibilidad y Consistencia en DNS}
+La disponibilidad y la consistencia de la información en DNS son aspectos críticos para el correcto funcionamiento de Internet. Para abordar estos problemas, se implementan las siguientes arquitecturas y mecanismos:
+
+\begin{itemize}
+    \item \textbf{Caché y TTL (Time to Live):} Los servidores DNS recursivos (resolvers) utilizan caché para almacenar temporalmente las respuestas a consultas recientes. Cada registro DNS tiene un valor de TTL que indica cuánto tiempo (en segundos) puede permanecer en memoria antes de que se considere obsoleto y deba descartarse. Esto reduce la carga en los servidores autoritativos, pero genera un problema de consistencia: si la dirección IP de un dominio cambia en el servidor autoritativo, el resto del mundo no verá el cambio hasta que expire el TTL de sus cachés locales.
+
+    \item \textbf{Redundancia mediante servidores Maestro y Esclavo:} A nivel de infraestructura autoritativa, las zonas DNS se replican para garantizar alta disponibilidad. El estandar exige un mínimo de dos servidores de nombres independientes para cada zona delegada.
+    \begin{itemize}
+        \item Servidor Maestro: Contiene la copia original y de lectura/escritura del archivo de zona (los registros DNS). Los administradores realizan las modificaciones únicamente en este servidor.
+        \item Servidor Esclavo: Contiene una copia exacta pero de solo lectura del archivo de zona. Proporciona balanceo de carga y tolerancia a fallos en caso de que el maestro quede fuera de línea.
+    \end{itemize}
+    La sincronización entre servidores maestro y esclavo se rige estrictamente por el registro SOA (Start of Authority) definido en la cabecera del archivo de zona. Este registro contiene un número de Serial y varios temporizadores (Refresh, Retry, Expire). 
+    
+    Cuando se modifica un registro en el maestro, el administrador debe incrementar el número de Serial. El servidor esclavo consulta periódicamente al maestro (según el tiempo de refresh). Si detecta que el Serial del maestro es mayor al que tiene almacenado, inicia una transferencia de zona para actualizar su base de datos. Esto garantiza la consistencia eventual entre los nodos de la misma zona.
+\end{itemize}
+
+\begin{obs}
+  Tipos de servidores DNS que aún no se mencionaron:
+  \begin{itemize}
+    \item \textbf{Hidden Master:} Es un servidor maestro que no figura listado en ningún registro \texttt{NS} público del dominio. No recibe consultas de clientes externos, únicamente transfiere la zona a los servidores esclavos públicos (los cuales sí aparecen en los \texttt{NS}), protegiendo al servidor primario de ataques directos.
+    \item \textbf{Authoritative-only:} Responde exclusivamente consultas sobre las zonas para las cuales está configurado como maestro o esclavo y rechaza cualquier petición sobre dominios externos. No realiza resolución recursiva ni almacena caché de terceros.
+    \item \textbf{Split-Horizon:} Arquitectura mediante la cual un servidor DNS entrega respuestas distintas para un mismo dominio según la dirección IP de origen (o interfaz) del cliente que consulta, permitiendo separar la resolución interna de la externa mediante vistas.
+  \end{itemize}
+\end{obs}
+
+\subsection{Proceso de Resolución Inversa}
+La resolución inversa es el procedimiento mediante el cual el protocolo DNS obtiene un nombre de dominio completamente calificado (FQDN) a partir de una dirección IP conocida, utilizando registros de tipo PTR.
+
+Un FQDN es un nombre de dominio que especifica su ubicación exacta en la jerarquía del DNS, incluyendo todos los niveles de subdominio y el dominio raíz.
+
+
+\subsubsection{Resolución Inversa en IPv4 (\texttt{in-addr.arpa})}
+La jerarquía del espacio de nombres DNS se evalúa de derecha a izquierda. Sin embargo, las direcciones IP se estructuran convencionalmente de izquierda a derecha.
+
+Para integrar la resolución de direcciones IP en la misma arquitectura de árbol del DNS sin alterar el protocolo de búsqueda iterativa, es necesario invertir la estructura de la IP, para luego anexar un sufijo especial que indique que se trata de una consulta inversa. Para el protocolo IPv4, se reserva el dominio \texttt{in-addr.arpa}.
+
+Considerando la dirección IP \texttt{192.168.7.18}, la inversión estructural genera la cadena de consulta \texttt{18.7.168.192.in-addr.arpa}.
+
+Un servidor DNS que administre la subred \texttt{192.168.7.0/24} poseerá la zona autoritativa delegada \texttt{7.168.192.in-addr.arpa}. Dentro de esa base de datos, el registro PTR se encarga de la traducción final asociando el último octeto con el nombre de dominio absoluto:
+\begin{verbatim}
+18    IN    PTR    dns.example.com.
+\end{verbatim}
+
+\subsubsection{Resolución Inversa en IPv6 (\texttt{ip6.arpa})}
+Para las direcciones de 128 bits del protocolo IPv6 se emplea el dominio \texttt{ip6.arpa}. La inversión estructural se aplica a nivel de nibbles (porciones de 4 bits representadas por un dígito hexadecimal), lo que permite delegar autoridad sobre prefijos de red en múltiplos de 4 bits (habitualmente \texttt{/64} o \texttt{/48}).
+
+Dada la dirección \texttt{2001:db8:40a0:10::18} perteneciente al prefijo \texttt{2001:db8:40a0:10::/64}, se expanden todos los ceros omitidos (\texttt{2001:0db8:40a0:0010:0000:0000:0000:0018}), se invierten los dígitos y se separan con puntos:
+\begin{itemize}
+    \item \textbf{Nombre de la zona delegada (\texttt{/64}):} Contiene los primeros 16 dígitos invertidos correspondientes a la red:
+    \texttt{0.1.0.0.0.a.0.4.8.b.d.0.1.0.0.2.ip6.arpa}
+    \item \textbf{Registro \texttt{PTR} dentro del archivo de zona:} Contiene los 16 dígitos restantes invertidos correspondientes al identificador de interfaz:
+    \begin{verbatim}
+8.1.0.0.0.0.0.0.0.0.0.0.0.0.0.0    IN    PTR    dns.example.com.
+    \end{verbatim}
+\end{itemize}
+
+\subsection{Configuración de BIND9}
+La implementación práctica del protocolo DNS en sistemas UNIX se realiza habitualmente mediante el software BIND. La configuración se divide en dos componentes: el archivo de control (\texttt{named.conf}) y los archivos de base de datos de zona.
+
+\subsubsection{Archivo de Configuración (\texttt{named.conf})}
+Este archivo define la lógica del servidor:
+\begin{itemize}
+    \item Las listas de control de acceso (ACL) que determinan qué clientes pueden realizar consultas, mediante sus IPs.
+    \item Las zonas que el servidor administra, especificando el tipo de zona (maestro, esclavo o de reenvío) y la ubicación del archivo de base de datos correspondiente.
+\end{itemize}
+
+Para aplicar restricciones de visibilidad (como entregar resoluciones internas distintas a las públicas), se emplea la directiva \texttt{view}. Si se utiliza una vista, toda declaración de \texttt{zone} debe estar obligatoriamente anidada dentro de ella, y el orden de evaluación es secuencial.
+
+\begin{verbatim}
+options {
+    directory "/var/cache/bind";
+    recursion no;
+    notify yes;
+    allow-transfer { none; };
+};
+acl "red_interna" { 192.168.7.0/24; localhost; };
+
+view "interna" {
+    match-clients { "red_interna"; };
+    recursion yes;
+    
+    zone "example.com" {
+        type master;
+        file "/etc/bind/db.example.interna";
+        allow-transfer { 192.168.7.180; };
+        also-notify { 192.168.7.180; };
+    };
+
+    zone "7.168.192.in-addr.arpa" {
+        type master;
+        file "/etc/bind/db.192.168.7";
+    };
+
+    zone "dominio-esclavo.com" {
+        type slave;
+        masters { 31.13.77.51; };
+        file "db.esclavo";
+    };
+};
+
+view "externa" {
+    match-clients { any; };
+    recursion no;
+    
+    zone "example.com" {
+        type master;
+        file "/etc/bind/db.example.externa";
+        allow-transfer { 193.168.7.18; };
+    };
+};
+\end{verbatim}
+
+Explicación de las directivas y su funcionamiento:
+\begin{itemize}
+    \item \texttt{acl}: Asigna un identificador lógico a un bloque de direcciones IP o subredes para su posterior uso en reglas de control de acceso.
+    \item \texttt{view}: Define un bloque lógico para aplicar configuraciones específicas. El servidor evalúa las vistas en orden secuencial estricto y utiliza la primera que coincida.
+    \item \texttt{match-clients}: Restringe el acceso a la vista, determinando mediante la IP de origen si un cliente tiene permiso para procesar sus consultas a través de ella.
+    \item \texttt{zone}: Declara el espacio de nombres de un dominio directo o una red inversa (\texttt{in-addr.arpa}) sobre el cual el servidor ejerce autoridad.
+    \item \texttt{type master}: Define que el servidor es la autoridad principal para la zona y que la base de datos se leerá desde un archivo estático local.
+    \item \texttt{allow-transfer}: Establece una lista de direcciones IP autorizadas (típicamente servidores secundarios) para solicitar una transferencia completa de la base de datos de la zona.
+    \item \texttt{also-notify}: Instruye al servidor principal para que envíe un mensaje proactivo a las IPs designadas cuando se modifica la zona, forzando a los esclavos a iniciar una actualización sin esperar a que expire su temporizador de Refresh.
+    \item \texttt{type slave}: Define que el servidor operará como secundario para esa zona específica, requiriendo que los datos sean descargados desde un maestro en lugar de leerse de un archivo local.
+    \item \texttt{masters}: Parámetro obligatorio cuando la zona es esclava. Indica la dirección IP del servidor o servidores primarios desde los cuales se realizará la transferencia de zona.
+    \item \texttt{file}: Define la ruta absoluta al archivo de datos de la zona. En las zonas maestras, este archivo se ubica habitualmente en \texttt{/etc/bind/}. Para las zonas esclavas, se debe utilizar un directorio con permisos de escritura (como \texttt{/var/cache/bind/}), ya que el demonio DNS necesita almacenar el archivo transferido en el disco.
+    \item \texttt{recursion}: Define si el servidor realiza resolución recursiva (valor por defecto: \texttt{yes}). Con \texttt{yes}, ejecuta el proceso completo de búsqueda en la jerarquía DNS para resolver cualquier dominio solicitado. Con \texttt{no}, responde únicamente por las zonas sobre las cuales tiene autoridad, rechazando o derivando consultas de dominios externos.
+\end{itemize}
+
+\subsubsection{Archivos de Resolución de Zona}
+Son bases de datos estáticas en texto plano que contienen los registros.
+
+La estructura de un archivo de resolución directa exige que el primer registro sea el SOA, el cual define los temporizadores de sincronización y el número de Serial. Le siguen los registros NS y los mapeos de IP.
+
+\begin{verbatim}
+$TTL 1d
+$ORIGIN example.com.
+@       IN  SOA dns.example.com. admin.example.com. (
+                    2026110201 ; Serial YYYYMMDDxx
+                    1d         ; Refresh
+                    1h         ; Retry
+                    1w         ; Expire
+                    1d )       ; Minimum TTL
+
+        IN  NS  dns.example.com.
+        IN  MX  10 mails.example.com.
+
+dns     IN  A   192.168.7.18
+www     IN  A   192.168.7.181
+mails   IN  A   192.168.7.19
+\end{verbatim}
+Explicación: Cuando recibe una consulta para resolver un host dentro de este dominio (por ejemplo, \texttt{www.example.com.}), el motor busca una coincidencia exacta en la primera columna. Si encuentra el host, devuelve el registro correspondiente (en este caso, la IP \texttt{192.168.7.181} del registro \texttt{A}). Si el host consultado no existe en el archivo, el servidor autoritativo responde con un código de error \texttt{NXDOMAIN}.
+
+Para la \textbf{resolución inversa}, el mapeo ocurre dentro del dominio lógico de infraestructura \texttt{in-addr.arpa}. El archivo de zona asocia el último octeto de las direcciones IP de una subred específica con el nombre absoluto del host mediante registros \texttt{PTR} (Pointer).
+
+\begin{verbatim}
+$TTL 1d
+@       IN  SOA dns.example.com. admin.example.com. (
+                    2026110201 ; Serial YYYYMMDDxx
+                    1d         ; Refresh
+                    1h         ; Retry
+                    1w         ; Expire
+                    1d )       ; Minimum TTL
+        IN  NS  dns.example.com.
+
+18      IN  PTR dns.example.com.
+181     IN  PTR www.example.com.
+\end{verbatim}
+
+\vspace{2mm}
+
+\textbf{Delegación de subdominios:}
+
+Supongamos que tenemos el dominio principal \texttt{example.com}, administrado por su maestro (\texttt{dns.example.com}), y deseamos delegar la autoridad del subdominio \texttt{blog.example.com} a otro servidor. Según la ubicación del servidor autoritativo del subdominio, se presentan dos casos:
+
+\begin{itemize}
+  \item \textbf{Delegación sin glue record:}
+  Ocurre cuando \texttt{blog.example.com} se delega a un servidor cuyo nombre pertenece a otro dominio externo (por ejemplo, \texttt{ns1.otrodominio.org}) o directamente al dominio padre (\texttt{ns2.example.com}). En este caso no existe dependencia circular, ya que el resolver puede obtener la dirección IP del servidor DNS recorriendo la jerarquía externa (o desde la propia zona padre) sin necesidad de consultar previamente la zona \texttt{blog.example.com}. Si el servidor pertenece a un dominio externo, no debe agregarse su registro \texttt{A}/\texttt{AAAA} en el archivo de zona padre.
+
+\begin{verbatim}
+$TTL 1d
+$ORIGIN example.com.
+
+@           IN  SOA dns.example.com. admin.example.com. (
+                    2026110201
+                    1d
+                    1h
+                    1w
+                    1d )
+            IN  NS  dns.example.com.
+            IN  MX  10 mails.example.com.
+
+dns         IN  A   192.168.7.18
+mails       IN  A   192.168.7.19
+; Delegación a servidor externo
+blog        IN  NS  ns1.otrodominio.org.
+\end{verbatim}
+
+  \item \textbf{Delegación con glue record:}
+  Ocurre cuando \texttt{blog.example.com} se delega a un servidor cuyo nombre pertenece a ese mismo subdominio (\texttt{dns.blog.example.com}). Esto genera una dependencia circular: para consultar a \texttt{dns.blog.example.com} el resolver necesita su dirección IP, pero el registro autoritativo con esa IP reside dentro de la propia zona \texttt{blog.example.com}. Para romper este ciclo, se agrega en el archivo de zona padre tanto el registro \texttt{NS} de delegación como un \textbf{glue record} (registro \texttt{A}/\texttt{AAAA} de referencia) con la dirección IP de \texttt{dns.blog.example.com}.
+
+\begin{verbatim}
+$TTL 1d
+$ORIGIN example.com.
+
+@           IN  SOA dns.example.com. admin.example.com. (
+                    2026110201
+                    1d
+                    1h
+                    1w
+                    1d )
+            IN  NS  dns.example.com.
+            IN  MX  10 mails.example.com.
+
+dns         IN  A   192.168.7.18
+mails       IN  A   192.168.7.19
+
+; Delegación del subdominio y glue record
+blog        IN  NS  dns.blog.example.com.
+dns.blog    IN  A   192.168.7.20
+\end{verbatim}
+\end{itemize}

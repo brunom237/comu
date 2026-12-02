@@ -181,6 +181,47 @@ El diseño de Ethernet escaló en ancho de banda manteniendo invariable el forma
   Antes que los switches, se utilizaban \textbf{concentradores (hubs)} para interconectar las computadoras. Un concentrador es un dispositivo que repite la señal que recibe en todos sus puertos, por lo que todas las computadoras conectadas a él comparten el mismo canal de comunicación. Esto genera colisiones y obliga a utilizar CSMA/CD.
 \end{obs}
 
+\paragraph{Bridges y segmentación de dominios}
+
+Para superar la degradación de rendimiento de las redes basadas en hubs sin dividir la red en subredes IP independientes, se introdujeron los \textbf{bridges}. Un puente es un dispositivo que opera en la \textbf{capa de enlace de datos} y permite interconectar dos o más segmentos de red LAN (incluso con distintas tecnologías físicas o de subcapa MAC, como Ethernet y Wi-Fi) para que funcionen lógicamente como una única LAN.
+
+Sus funciones y mecanismos fundamentales son:
+
+\begin{itemize}
+    \item \textbf{Aislamiento de dominios de colisión:} El puente almacena y reenvía tramas completas, verificando su suma de comprobación. De este modo, las colisiones ocurridas en un segmento no se propagan hacia los demás puertos, reduciendo la contención del medio y aumentando el ancho de banda efectivo total. No obstante, todo el conjunto sigue conformando un único dominio de difusión.
+    \item \textbf{Backward learning:} Los puentes operan de forma transparente (sin requerir configuración manual de direcciones). Mantienen una tabla de reenvío en memoria que asocia direcciones MAC con puertos físicos y marcas temporales de expiración. Cada vez que llega una trama por un puerto $p$, el puente inspecciona su dirección MAC de origen y registra que dicho host es alcanzable a través de $p$.
+    \item \textbf{Filtrado, reenvío e inundación:} Al consultar la dirección MAC de destino de una trama recibida por el puerto $p$, el puente aplica tres reglas:
+    \begin{enumerate}
+        \item Si la MAC de destino está asociada en la tabla al mismo puerto $p$, la trama se descarta, pues el destinatario ya la recibió directamente en su segmento local.
+        \item Si la MAC de destino figura asociada a un puerto distinto $q \neq p$, la trama se reenvía únicamente por $q$.
+        \item Si la MAC de destino es desconocida o es una dirección de difusión/multidifusión, el puente realiza una inundación, reenviando la trama por todos los puertos excepto por $p$.
+    \end{enumerate}
+    \item \textbf{Prevención de bucles:} Para brindar tolerancia a fallas mediante enlaces redundantes entre puentes sin provocar difusiones infinitas, se emplea el protocolo spanning tree, que construye una topología lógica en árbol libre de ciclos deshabilitando temporalmente los enlaces redundantes.
+\end{itemize}
+
+Históricamente, los puentes contaban con pocos puertos (típicamente de 2 a 4) y procesaban las tramas por software mediante una CPU general. Al escalar el número de puertos hasta asignar un puerto dedicado por cada estación final y trasladar la lógica de conmutación a circuitos integrados específicos, los puentes evolucionaron directamente hacia los switches, capaces de conmutar múltiples tramas simultáneamente.
+
+El siguiente cuadro resume las diferencias arquitectónicas y operativas entre los principales dispositivos de red según la capa en la que operan y la gestión que realizan sobre los dominios de colisión y difusión.
+
+\begin{table}[htbp]
+    \centering
+    \footnotesize
+    \renewcommand{\arraystretch}{1.25}
+    \begin{tabular}{>{\bfseries\raggedright\arraybackslash}p{2.3cm} >{\raggedright\arraybackslash}p{2.5cm} >{\raggedright\arraybackslash}p{2.6cm} >{\raggedright\arraybackslash}p{2.7cm} >{\raggedright\arraybackslash}p{2.7cm}}
+        \toprule
+        Criterio & Concentrador (Hub) & Puente (Bridge) & Conmutador (Switch) & Enrutador (Router) \\
+        \midrule
+        Capa OSI / Híbrida & Capa 1 (Física). & Capa 2 (Enlace de datos). & Capa 2 (Enlace de datos). & Capa 3 (Red). \\
+        Unidad de datos & Bits (señales eléctricas u ópticas). & Tramas (\textit{frames}). & Tramas (\textit{frames}). & Paquetes / datagramas. \\
+        Criterio de reenvío & Ninguno (repetición física a todos los puertos). & Dirección MAC (tabla de aprendizaje). & Dirección MAC (tabla CAM en hardware). & Dirección IP (tabla de enrutamiento). \\
+        Dominios de colisión & No segmenta (todos los puertos comparten uno). & Segmenta (1 dominio por cada puerto). & Segmenta (1 dominio por cada puerto). & Segmenta (1 dominio por cada interfaz). \\
+        Dominios de difusión & No segmenta (propaga el \textit{broadcast}). & No segmenta (inunda el \textit{broadcast}). & No segmenta (salvo configuración de VLAN). & Segmenta (no reenvía \textit{broadcast} entre redes). \\
+        Procesamiento y concurrencia & Pasivo/eléctrico; una sola transmisión activa a la vez. & Por software (CPU); baja densidad de puertos. & Por hardware (ASIC); conmutación paralela simultánea. & Por software/hardware especializado; interconecta redes distintas. \\
+        \bottomrule
+    \end{tabular}
+    \label{tab:comparativa-dispositivos}
+\end{table}
+
 \subsection{Redes LAN Inalámbricas}
 
 El estándar IEEE 802.11 (Wi-Fi), define las especificaciones para las redes de área local inalámbricas. A diferencia de las redes cableadas, el medio inalámbrico presenta altas tasas de error, interferencias, y las problemáticas estructurales de las terminales ocultas y expuestas, requiriendo un diseño  sustancialmente distinto.

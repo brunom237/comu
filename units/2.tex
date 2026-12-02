@@ -75,6 +75,13 @@ $$\text{SNR}_{\text{dB}} = 10 \log_{10}\left(\frac{S}{N}\right)$$
 
 El teorema de Shannon establece la cota superior teórica para la transferencia de información en cualquier canal sujeto a ruido aleatorio.
 
+\begin{obs}
+  Mientras que la fórmula de Nyquist sugiere que es posible alcanzar una tasa arbitrariamente alta aumentando la cantidad de niveles $V$ para un ancho de banda $B$ fijo, el teorema de Shannon impone un límite físico sobre cuántos niveles puede distinguir realmente el receptor en presencia de ruido. Igualando ambas cotas:
+  $$2B \log_2(V) \le B \log_2\left(1 + \frac{S}{N}\right) \implies V \le \sqrt{1 + \frac{S}{N}}$$
+  Si se emplea un esquema de señalización con $V$ niveles superior a $\sqrt{1 + S/N}$, las fluctuaciones del ruido impedirán diferenciar símbolos adyacentes. En consecuencia, la tasa de transmisión máxima alcanzable en un canal real queda acotada por el menor de ambos límites:
+  $$C_{\text{máx}} = \min\left(2B \log_2(V),\; B \log_2\left(1 + \frac{S}{N}\right)\right)$$
+\end{obs}
+
 \subsection{Medios de Transmisión Guiados}
 
 El propósito de la capa física es transportar bits de una máquina a otra a través de un medio. Los medios de transmisión guiados confinan la señal dentro de un conducto físico y sólido, como el alambre de cobre o la fibra de vidrio.
@@ -130,6 +137,18 @@ La fibra óptica transmite información utilizando la luz como portadora. Un sis
         \item \textbf{Fusión:} Consiste en fundir y unir los extremos de las fibras mediante un arco eléctrico. Forma una unión sólida y continua que casi no presenta atenuación en la señal transmitida.
     \end{itemize}
 \end{itemize}
+
+\begin{obs}[Comparativa práctica entre UTP (Cat 6) y fibra óptica en redes interiores]
+Aunque la fibra óptica ofrece un ancho de banda y un alcance muy superiores, en el diseño de redes de área local (LAN) interiores el cable de par trenzado no blindado (\textbf{UTP Categoría 6}) continúa siendo el medio predominante para el cableado horizontal debido a cuatro factores operativos y económicos:
+
+\begin{itemize}
+    \item \textbf{Alcance en Ethernet:} El estándar IEEE 802.3 limita los enlaces sobre UTP a un máximo de \textbf{100 metros} (típicamente $90\text{ m}$ de tendido fijo y $10\text{ m}$) debido a la atenuación del cobre. Dentro de ese umbral, Cat 6 soporta $1\text{ Gbps}$ hasta $100\text{ m}$ (y $10\text{ Gbps}$ hasta $55\text{ m}$), distancia suficiente para cubrir oficinas, aulas o pisos completos. La fibra óptica supera ampliamente este límite (desde cientos de metros en multimodo hasta decenas de kilómetros en monomodo).
+    \item \textbf{Costo de interfaces y equipamiento activo:} Las tarjetas de red y los puertos de switches son de bajo costo y vienen integrados de fábrica en casi todos los equipos terminales. En cambio, la fibra óptica exige interfaces ópticas dedicadas que encarecen significativamente cada boca de conexión.
+    \item \textbf{Facilidad de instalación y mantenimiento:} El conectorizado de UTP requiere herramientas económicas y procedimientos simples realizables en campo en pocos minutos. Por el contrario, la terminación de fibra óptica demanda equipamiento especializado de precisión y personal técnico calificado.
+\end{itemize}
+
+En consecuencia, en instalaciones interiores el UTP Cat 6 se emplea para conectar los puestos finales, reservando la fibra óptica para enlaces troncales verticales, interconexión entre edificios, tramos que excedan los $100\text{ m}$ o entornos industriales con alta interferencia electromagnética
+\end{obs}
 
 \subsection{Transmisión Inalámbrica}
 

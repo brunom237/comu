@@ -1,6 +1,6 @@
-\section{La Capa de Red}
+\section{Capa de Red}
 
-La capa de red proporciona una abstracción de las redes físicas subyacentes, creando una única red virtual que interconecta todos los hosts. En este nivel, la comunicación se abstrae del hardware específico y se delega la interconexión a dispositivos especializados denominados routers. El objetivo es entregar unidades de datos desde un origen hasta un destino a través de múltiples redes intermedias.
+La capa de red proporciona una abstracción de las redes físicas, creando una única red virtual que interconecta todos los hosts. En este nivel, la comunicación se abstrae del hardware específico y se delega la interconexión a dispositivos especializados denominados routers. El objetivo es entregar unidades de datos desde un origen hasta un destino a través de múltiples redes intermedias.
 
 El protocolo central de esta capa en la arquitectura de Internet es IP (Internet Protocol). IP define tres aspectos fundamentales:
 \begin{enumerate}
@@ -82,7 +82,7 @@ Cada red física impone un \textbf{MTU (Maximum Transmission Unit)} sobre el tam
 Una regla arquitectónica estricta del protocolo IP es que \textbf{el reensamblado ocurre exclusivamente en el host de destino final}. Ningún router intermedio reensambla fragmentos. Esta decisión simplifica el estado de los routers y permite que los fragmentos viajen por rutas independientes. Si un solo fragmento se pierde, el datagrama entero se da por perdido.
 
 \subsubsection{Ruteo de Datagramas}
-El proceso de ruteo se divide analíticamente en dos modalidades basadas en el netid:
+El proceso de ruteo se divide en dos modalidades basadas en el netid:
 \begin{itemize}
     \item \textbf{Entrega directa:} Ocurre cuando el emisor y el receptor están conectados a la misma red física. El datagrama se encapsula en una trama y se transmite directamente.
     \item \textbf{Entrega indirecta:} Ocurre cuando el destino reside en una red remota. El emisor envía el datagrama a un router local. Este router lee la dirección IP de destino, extrae el netid, y consulta su \textbf{tabla de ruteo} para reenviar el datagrama al siguiente router. El proceso se repite hasta alcanzar el router conectado directamente a la red de destino. Todo el ruteo se realiza analizando redes, no hosts individuales, limitando el tamaño de las tablas de ruteo.

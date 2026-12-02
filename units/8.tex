@@ -1,0 +1,193 @@
+\section{Firewall}
+
+Un firewall es un sistema de control de acceso a la red que monitorea y regula el tráfico entrante y saliente basándose en un conjunto predeterminado de reglas de seguridad. En términos prácticos, es un conjunto de reglas establecidas en una entidad de la red (que puede ser un router, un servidor o un sistema operativo) que filtra el tráfico entre dos o más redes (o entre un host y la red), delimitando fronteras entre zonas con diferentes niveles de confianza.
+
+El firewall opera principalmente en las capas de red y transporte del modelo OSI, evaluando los encabezados de los paquetes (direcciones IP, puertos, protocolos y banderas de control) para determinar si deben ser permitidos o bloqueados según las políticas definidas.
+
+Existen dos arquitecturas principales según el alcance de su despliegue:
+\begin{itemize}
+    \item \textbf{Firewall de host único:} Se ejecuta localmente en el propio sistema operativo para proteger a un único equipo. Es una solución simple y económica, pero si el host resulta comprometido, las reglas pueden ser eludidas.
+    \item \textbf{Firewall perimetral o de red:} Se sitúa en la frontera entre múltiples redes (como una LAN interna, la red de servidores, Internet y una zona desmilitarizada o DMZ). Actúa como enrutador central, inspeccionando el tráfico de tránsito entre todos las zonas conectadas.
+\end{itemize}
+
+Frente al paso de un paquete, el firewall puede ejecutar distintas acciones:
+\begin{itemize}
+    \item \textbf{Filtrado:} Evalúa si el paquete cumple los criterios establecidos para permitir su paso (\texttt{ACCEPT}), descartarlo silenciosamente (\texttt{DROP}) o denegarlo notificando explícitamente al emisor mediante un mensaje ICMP (\texttt{REJECT}).
+    \item \textbf{Modificación:} Altera campos específicos del encabezado del paquete a medida que este fluye a través del kernel.
+    \item \textbf{Traducción de direcciones de red:} Reescribe las direcciones IP de origen (\texttt{SNAT}) o de destino (\texttt{DNAT}) en la cabecera del paquete para permitir el enrutamiento entre direccionamientos privados y públicos.
+\end{itemize}
+
+\begin{obs}
+  La \textbf{DMZ} es una subred aislada que se ubica entre la LAN interna y la red externa (Internet). Su propósito es alojar servicios públicos (como servidores web, DNS o correo) de manera que, en caso de un ataque, los sistemas internos permanezcan protegidos. La DMZ permite controlar el acceso a estos servicios desde Internet mientras se mantiene la seguridad de la red interna.
+\end{obs}
+
+\subsection{Iptables}
+
+Iptables es la interfaz de comandos en Linux provista para la configuración de firewalls. Su arquitectura agrupa las reglas de procesamiento de paquetes en tablas divididas por función (filtrado, modificación y nateo). Cada tabla se compone de cadenas de reglas, las cuales constan de criterios de coincidencia (matches) y objetivos (targets).
+
+El kernel de Linux define cinco hook points (con hook points nos referimos a los momentos en que se pueden ejecutar reglas) en el procesamiento de paquetes, a los cuales se les anexan cadenas para secuenciar las reglas:
+\begin{itemize}
+    \item \textbf{PREROUTING:} Procesa los paquetes a medida que ingresan desde una interfaz de red (utilizado en tablas de nateo).
+    \item \textbf{INPUT:} Procesa paquetes justo antes de ser entregados a un proceso local (paquetes cuyo destino es el propio host).
+    \item \textbf{FORWARD:} Procesa paquetes que ingresan por una interfaz y son enrutados para salir por otra (tráfico de tránsito).
+    \item \textbf{OUTPUT:} Procesa paquetes generados localmente, justo después de su emisión por un proceso local.
+    \item \textbf{POSTROUTING:} Procesa paquetes instantes antes de que abandonen una interfaz de red hacia el exterior (utilizado en tablas de nateo).
+\end{itemize}
+
+\subsubsection{Tablas}
+El framework opera sobre tres tablas, cada una preconfigurada con cadenas correspondientes a los hook points:
+\begin{itemize}
+    \item \texttt{filter}: Tabla por defecto. Define las políticas de filtrado de tráfico. Cadenas predefinidas: \texttt{INPUT}, \texttt{FORWARD} y \texttt{OUTPUT}.
+    \item \texttt{nat}: Utilizada para redirigir paquetes y alterar direcciones IP de origen o destino. Cadenas predefinidas: \texttt{PREROUTING}, \texttt{OUTPUT} y \texttt{POSTROUTING}.
+    \item \texttt{mangle}: Destinada a la alteración específica de las cabeceras de los paquetes. Cadenas predefinidas: \texttt{PREROUTING}, \texttt{INPUT}, \texttt{FORWARD}, \texttt{OUTPUT} y \texttt{POSTROUTING}.
+\end{itemize}
+
+\subsubsection{Cadenas y Reglas}
+Con cadena nos referimos a un conjunto de reglas que se aplican a los paquetes en un hook point específico. Cada regla consiste en criterios de coincidencia (matches) y un objetivo (target).
+
+Los paquetes recorren las reglas de una cadena en orden secuencial. Si todos los criterios de una regla se cumplen, se aplica el objetivo. Si un paquete no coincide con ninguna regla de la cadena, se somete a la política por defecto de dicha cadena. Ambos campos (criterios y objetivos) son opcionales, una regla sin criterios afecta a todos los paquetes, y una regla sin objetivo no altera el flujo.
+
+\subsubsection{Stateful y Stateless Firewalls}
+Iptables permite implementar tanto firewalls \textbf{stateful} como \textbf{stateless}:
+
+\begin{itemize}
+  \item \textbf{Stateful:} Analiza el tráfico manteniendo una tabla de seguimiento de conexiones en memoria, donde registra el contexto y ciclo de vida de cada flujo (direcciones IP, puertos, protocolo y estado de sesión). Esto permite autorizar automáticamente el tráfico de retorno de conexiones legítimas, descartar paquetes fuera de secuencia, manejar protocolos multicanal y realizar traducciones de direcciones.
+  \item \textbf{Stateless:} Evalúa cada paquete de forma aislada, inspeccionando únicamente los campos estáticos de sus cabeceras de red y transporte (IP origen/destino, protocolo, puertos y flags TCP) sin almacenar memoria ni contexto de paquetes anteriores. En iptables se implementa de manera predeterminada. Al no distinguir si un paquete inicia una sesión o responde a una previa, requiere definir reglas explícitas en ambos sentidos, ofrece menor latencia y consumo de memoria, pero brinda menor seguridad.
+\end{itemize}
+
+Nos centraremos en la implementación de firewalls stateful. El módulo de estado evalúa cuatro condiciones posibles de una conexión, aplicables mediante el parámetro \texttt{-m state -\/-state ESTADO}:
+\begin{itemize}
+    \item \textbf{NEW:} El paquete inicia una conexión nueva (primer paquete del flujo).
+    \item \textbf{ESTABLISHED:} Conexión previamente establecida, evidenciada por tráfico bidireccional previo.
+    \item \textbf{RELATED:} Conexión nueva, pero lógicamente vinculada a una conexión \texttt{ESTABLISHED} existente.
+    \item \textbf{INVALID:} El paquete carece de estado o no puede ser identificado, siendo descartado por norma general.
+\end{itemize}
+
+\subsubsection{Matches}
+\begin{itemize}
+    \item \texttt{-t}: Especifica la tabla sobre la cual se aplicará la regla (\texttt{filter}, \texttt{nat} o \texttt{mangle}). Si no se indica, se asume la tabla \texttt{filter}.
+    \item \texttt{-p, -\/-protocol}: Especifica el protocolo encapsulado (\texttt{tcp}, \texttt{udp}, \texttt{icmp}).
+    \item \texttt{-s, -\/-source}: Compara la dirección IP de origen.
+    \item \texttt{-d, -\/-destination}: Compara la dirección IP de destino.
+    \item \texttt{-i, -\/-in-interface}: Interfaz de entrada. Válido solo en \texttt{INPUT}, \texttt{FORWARD} y \texttt{PREROUTING}.
+    \item \texttt{-o, -\/-out-interface}: Interfaz de salida. Válido solo en \texttt{OUTPUT}, \texttt{FORWARD} y \texttt{POSTROUTING}.
+    \item \texttt{-\/-sport, -\/-source-port}: Puerto de origen (requiere \texttt{-p tcp} o \texttt{-p udp}).
+    \item \texttt{-\/-dport, -\/-destination-port}: Puerto de destino.
+    \item \texttt{-m multiport}: Permite especificar listas de puertos (ej. \texttt{-\/-sports 22,53,80}).
+\end{itemize}
+
+\subsubsection{Targets}
+Los objetivos determinan la acción sobre el paquete coincidente:
+\begin{itemize}
+    \item \textbf{ACCEPT:} Permite el paso del paquete, cesa el procesamiento en la cadena actual.
+    \item \textbf{DROP:} Descarta el paquete silenciosamente, detiene el análisis.
+    \item \textbf{REJECT:} Descarta el paquete y emite un mensaje de error (ICMP) al emisor. Válido en \texttt{INPUT}, \texttt{FORWARD}, \texttt{OUTPUT}.
+    \item \textbf{SNAT (Source NAT):} Reemplaza la IP de origen. Válido solo en la tabla \texttt{nat} (cadena \texttt{POSTROUTING}). Requiere especificar la IP mediante \texttt{-\/-to-source}.
+    \item \textbf{DNAT (Destination NAT):} Reemplaza la IP de destino. Válido en la tabla \texttt{nat} (\texttt{PREROUTING} y \texttt{OUTPUT}).
+    \item \textbf{MASQUERADE:} Idéntico a SNAT, pero infiere dinámicamente la IP de la interfaz de salida. Válido en \texttt{POSTROUTING} (tabla \texttt{nat}). Se utiliza cuando la IP pública es asignada dinámicamente (ej. mediante DHCP).
+\end{itemize}
+
+\subsubsection{Comandos Principales}
+\begin{itemize}
+    \item \texttt{-A, -\/-append}: Añade la regla al final de la cadena especificada.
+    \item \texttt{-P, -\/-policy}: Define la política por defecto de una cadena (ej. \texttt{iptables -P FORWARD DROP}).
+    \item \texttt{-j, -\/-jump}: Instruye la ejecución de un objetivo (target) específico.
+\end{itemize}
+
+\subsection{Flujo de Paquetes en la Arquitectura}
+El camino que toma un paquete a través de las cadenas de \texttt{iptables} depende estrictamente de la decisión de ruteo que toma el kernel tras inspeccionar la dirección IP de destino en el encabezado de capa de red.
+
+\textbf{1. Tráfico destinado al propio host:}
+Ocurre cuando el paquete va dirigido a una IP asignada a una interfaz del propio firewall (por ejemplo, cuando el administrador se conecta por SSH para gestionarlo, o el firewall realiza una consulta DNS).
+\begin{itemize}
+    \item \textbf{Entrada:} Interfaz Física $\rightarrow$ \texttt{PREROUTING} $\rightarrow$ Decisión de Ruteo (Destino = Local) $\rightarrow$ \texttt{INPUT} $\rightarrow$ Proceso Local en espacio de usuario.
+    \item \textbf{Salida:} Proceso Local $\rightarrow$ Decisión de Ruteo $\rightarrow$ \texttt{OUTPUT} $\rightarrow$ \texttt{POSTROUTING} $\rightarrow$ Interfaz Física.
+\end{itemize}
+
+\textbf{2. Tráfico de tránsito:}
+Ocurre cuando el firewall actúa como enrutador entre dos o más redes distintas. El paquete no va dirigido a un proceso local.
+\begin{itemize}
+    \item \textbf{Tránsito:} Interfaz de Entrada $\rightarrow$ \texttt{PREROUTING} $\rightarrow$ Decisión de Ruteo (Destino = Otra Red) $\rightarrow$ \texttt{FORWARD} $\rightarrow$ \texttt{POSTROUTING} $\rightarrow$ Interfaz de Salida.
+\end{itemize}
+
+\subsection{Ejemplo de Script de Firewall}
+
+El siguiente script implementa un stateful firewall basado en una política de denegación por defecto. A nivel de control de acceso, la configuración aísla la LAN rechazando activamente (mediante la emisión de un mensaje ICMP) cualquier intento de conexión hacia la red de servidores. Paralelamente, autoriza el tráfico entrante desde Internet hacia la IP pública del firewall para realizar consultas a un servidor DNS interno (\texttt{10.0.2.53}) mediante el puerto 53 (TCP y UDP), aplicando traducción de destino (\texttt{DNAT}). Por último, proporciona conectividad de salida a los equipos de la LAN aplicando traducción de origen (\texttt{SNAT}) bajo la IP pública de la interfaz externa (\texttt{eth2}).
+
+\begin{verbatim}
+I=/sbin/iptables          # Ruta absoluta al ejecutable de iptables
+LAN=10.0.1.0/24           # Direcciones de la red local
+SVR=10.0.2.0/24           # Direcciones de la red de servidores
+INET=200.3.1.2            # IP publica externa asignada al firewall
+DNS=10.0.2.53             # IP privada del servidor DNS interno
+ILAN=eth0                 # Interfaz vinculada a la LAN
+ISVR=eth1                 # Interfaz vinculada a la red de servidores
+IINET=eth2                # Interfaz vinculada al exterior (Internet)
+
+# ==========================================
+# LIMPIEZA DE ESTADO PREVIO
+$I -F                     # Limpia cadenas de la tabla filter
+$I -t nat -F              # Limpia cadenas de la tabla nat
+# ==========================================
+
+# ==========================================
+# POLITICAS POR DEFECTO
+# Todo paquete no autorizado explicitamente es descartado
+$I -P INPUT DROP
+$I -P FORWARD DROP
+
+# Usualmente OUTPUT se deja abierta si el host es confiable
+$I -P OUTPUT ACCEPT
+# ==========================================
+
+# ==========================================
+# INSPECCION DE ESTADO
+# Descartar paquetes anomalos que no corresponden a un estado valido
+for cadena in INPUT FORWARD; do
+    $I -A $cadena -m state --state INVALID -j DROP
+    
+    # Permitir el flujo de retorno para conexiones ya establecidas,
+    # eliminando la necesidad de escribir reglas inversas
+    $I -A $cadena -m state --state RELATED,ESTABLISHED -j ACCEPT
+done
+# ==========================================
+
+# ==========================================
+# REGLAS DE TRANSITO (FILTER)
+# Aislar la LAN de la red de Servidores
+# Se aplica REJECT en lugar de DROP para devolver un ICMP Dest Unreachable
+$I -A FORWARD -s $LAN -i $ILAN -d $SVR -j REJECT
+
+# Permitir flujo desde Internet hacia el servidor DNS interno (ya traducido por DNAT)
+$I -A FORWARD -i $IINET -o $ISVR -d $DNS -p tcp --dport 53 -j ACCEPT
+$I -A FORWARD -i $IINET -o $ISVR -d $DNS -p udp --dport 53 -j ACCEPT
+# ==========================================
+
+
+# ==========================================
+# TRADUCCION DE DIRECCIONES
+# Redirigir consultas DNS externas hacia el servidor DNS interno
+$I -t nat -A PREROUTING -i $IINET -d $INET -p tcp --dport 53 -j DNAT 
+--to-destination $DNS
+$I -t nat -A PREROUTING -i $IINET -d $INET -p udp --dport 53 -j DNAT 
+ --to-destination $DNS
+
+# Ocultar el direccionamiento privado de la LAN frente a Internet
+$I -t nat -A POSTROUTING -s $LAN -o $IINET -j SNAT --to-source $INET
+# ==========================================
+\end{verbatim}
+
+\begin{obs}
+  Cuestiones a tener en cuenta al momento de definir reglas de firewall:
+  \begin{itemize}
+    \item \textbf{Direcciones públicas:} Direcciones IP globalmente únicas y enrutables en Internet. En IPv4 abarcan todo el espacio de direcciones que no está reservado para redes privadas ni usos especiales (como \textit{loopback} \texttt{127.0.0.0/8}, \textit{link-local} \texttt{169.254.0.0/16} o \textit{multicast} \texttt{224.0.0.0/4}). En IPv6 corresponden principalmente al bloque Global Unicast (\texttt{2000::/3}).
+    \item \textbf{Direcciones privadas:} Direcciones reservadas para redes locales que no son enrutables en Internet y requieren traducción (\texttt{NAT}) para acceder al exterior. En IPv4 comprenden tres bloques:
+    \begin{itemize}
+      \item \texttt{10.0.0.0/8}
+      \item \texttt{172.16.0.0/12}
+      \item \texttt{192.168.0.0/16}
+    \end{itemize}
+    En IPv6, su equivalente son las direcciones Unique Local (\texttt{fc00::/7}, habitualmente \texttt{fd00::/8}).
+    \item \textbf{Puertos conocidos:} \texttt{20/21} (FTP), \texttt{22} (SSH), \texttt{23} (Telnet), \texttt{25} (SMTP), \texttt{53} (DNS), \texttt{67/68} (DHCP), \texttt{80} (HTTP), \texttt{110} (POP3), \texttt{143} (IMAP) y \texttt{443} (HTTPS).
+  \end{itemize}
+\end{obs}

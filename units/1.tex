@@ -174,4 +174,163 @@ Consta de cuatro capas:
 
 \subsubsection{Comparación entre los Modelos OSI y TCP/IP}
 
-\subsection{Evolución y Redes de Ejemplo (TO DO (MUCHO TEXTO))}
+Los modelos de referencia \textbf{OSI} y \textbf{TCP/IP} constituyen las dos arquitecturas fundamentales para estructurar las redes de computadoras por capas. Aunque ambos comparten el principio de modularidad mediante pilas de protocolos independientes, presentan enfoques opuestos en su origen y aplicación práctica: la fortaleza del modelo OSI reside en su marco conceptual (general y riguroso, aunque sus protocolos cayeron en desuso), mientras que la fortaleza de TCP/IP radica en sus protocolos (estándares operativos de Internet, aunque su modelo de referencia carece de generalidad).
+
+La siguiente figura ilustra la correspondencia estructural entre las siete capas del modelo OSI, las cuatro capas del modelo TCP/IP y el \textbf{modelo híbrido de cinco capas} propuesto por Tanenbaum.
+
+\begin{figure}[htbp]
+    \centering
+    \begin{tikzpicture}[
+        node distance=0pt,
+        layer/.style={
+            draw=black!80,
+            thick,
+            minimum width=3.1cm,
+            minimum height=0.68cm,
+            align=center,
+            font=\small,
+            fill=white
+        },
+        missing/.style={
+            draw=black!60,
+            thick,
+            minimum width=3.1cm,
+            minimum height=0.68cm,
+            align=center,
+            font=\scriptsize\itshape,
+            fill=black!12,
+            text=black!75
+        },
+        header/.style={
+            font=\bfseries\small,
+            align=center
+        },
+        num/.style={
+            font=\scriptsize\bfseries,
+            text=black!75
+        }
+    ]
+        % --- Encabezados ---
+        \node[header] (h_osi) at (0, 5.4) {Modelo OSI};
+        \node[header] (h_tcp) at (4.3, 5.4) {Modelo TCP/IP};
+        \node[header] (h_hib) at (8.6, 5.4) {Modelo Híbrido};
+
+        % --- Columna 1: OSI (7 capas) ---
+        \node[layer] (osi7) at (0, 4.6) {Aplicación};
+        \node[layer, below=of osi7] (osi6) {Presentación};
+        \node[layer, below=of osi6] (osi5) {Sesión};
+        \node[layer, below=of osi5] (osi4) {Transporte};
+        \node[layer, below=of osi4] (osi3) {Red};
+        \node[layer, below=of osi3] (osi2) {Enlace de datos};
+        \node[layer, below=of osi2] (osi1) {Física};
+
+        % Numeración OSI
+        \foreach \i in {1,...,7} {
+            \node[num, left=0.18cm of osi\i] {\i};
+        }
+
+        % Llaves de alcance en OSI (Extremo a extremo vs Salto a salto)
+        \draw[decorate, decoration={brace, amplitude=5pt, mirror}, thick, black!70]
+            ([xshift=-0.55cm]osi7.north west) -- ([xshift=-0.55cm]osi4.south west)
+            node[midway, left=7pt, align=right, font=\scriptsize] {Extremo a\\extremo};
+
+        \draw[decorate, decoration={brace, amplitude=5pt, mirror}, thick, black!70]
+            ([xshift=-0.55cm]osi3.north west) -- ([xshift=-0.55cm]osi1.south west)
+            node[midway, left=7pt, align=right, font=\scriptsize] {Subred\\(salto a salto)};
+
+        % --- Columna 2: TCP/IP (4 capas + ausentes) ---
+        \node[layer]   (tcp7) at (4.3, 4.6) {Aplicación};
+        \node[missing, below=of tcp7] (tcp6) {No presente en el modelo};
+        \node[missing, below=of tcp6] (tcp5) {No presente en el modelo};
+        \node[layer,   below=of tcp5] (tcp4) {Transporte};
+        \node[layer,   below=of tcp4] (tcp3) {Interred};
+        \node[layer,   below=of tcp3] (tcp2) {Enlace};
+        \node[missing, below=of tcp2] (tcp1) {No presente en el modelo};
+
+        % --- Columna 3: Modelo Híbrido (5 capas) ---
+        \node[layer] (hib5) at (8.6, 4.6) {Aplicación};
+        \node[layer, below=2*0.68cm of hib5] (hib4) {Transporte};
+        \node[layer, below=of hib4] (hib3) {Red};
+        \node[layer, below=of hib3] (hib2) {Enlace};
+        \node[layer, below=of hib2] (hib1) {Física};
+
+        % Numeración Híbrido
+        \foreach \i in {1,...,5} {
+            \node[num, right=0.18cm of hib\i] {\i};
+        }
+
+        % --- Líneas guía punteadas entre columnas ---
+        \draw[dashed, black!40] (osi7.north east) -- (tcp7.north west);
+        \draw[dashed, black!40] (osi4.north east) -- (tcp4.north west);
+        \draw[dashed, black!40] (osi4.south east) -- (tcp4.south west);
+        \draw[dashed, black!40] (osi3.south east) -- (tcp3.south west);
+        \draw[dashed, black!40] (osi2.south east) -- (tcp2.south west);
+
+        \draw[dashed, black!40] (tcp7.north east) -- (hib5.north west);
+        \draw[dashed, black!40] (tcp4.north east) -- (hib4.north west);
+        \draw[dashed, black!40] (tcp4.south east) -- (hib4.south west);
+        \draw[dashed, black!40] (tcp3.south east) -- (hib3.south west);
+        \draw[dashed, black!40] (tcp2.south east) -- (hib2.south west);
+        \draw[dashed, black!40] (tcp1.south east) -- (hib1.south west);
+    \end{tikzpicture}
+    \label{fig:osi-tcpip-hibrido}
+\end{figure}
+
+\textbf{Similitudes fundamentales}
+
+\begin{itemize}
+    \item \textbf{Pila de protocolos independientes:} Ambos se organizan como una jerarquía de niveles en la que cada capa abstrae su funcionamiento interno y ofrece servicios a la capa inmediatamente superior.
+    \item \textbf{Frontera en la capa de Transporte:} En los dos modelos, las capas desde transporte hacia abajo constituyen el proveedor de transporte, cuya función es ofrecer un servicio de comunicación de extremo a extremo independiente de la tecnología de red subyacente. Las capas situadas por encima de transporte son usuarias orientadas a la aplicación de dicho servicio.
+    \item \textbf{Protocolos equivalentes en las capas centrales:} Ambos cuentan con niveles funcionalmente análogos para el encaminamiento entre redes (red / interred), la comunicación proceso a proceso (transporte) y los servicios finales de usuario (aplicación).
+\end{itemize}
+
+\textbf{Diferencias clave entre ambos modelos}
+
+Más allá de las similitudes funcionales, existen diferencias estructurales y de diseño que se sintetizan en el siguiente cuadro.
+
+\begin{enumerate}
+    \item \textbf{Distinción entre servicios, interfaces y protocolos:}
+    La principal contribución conceptual de OSI es separar explícitamente tres nociones (análogas a la encapsulación en programación orientada a objetos):
+    \begin{itemize}
+        \item Servicio: Define la semántica de la capa (qué operaciones ofrece a la capa superior), sin especificar cómo se accede a ellas ni cómo se implementan.
+        \item Interfaz: Indica a los procesos de la capa superior cómo invocar los servicios (parámetros de entrada y resultados esperados).
+        \item Protocolo: Conjunto de reglas y formatos de mensaje que rigen la comunicación horizontal entre entidades pares de una misma capa. Una capa puede reemplazar su protocolo por otro sin afectar a las capas adyacentes, siempre que respete la interfaz y el servicio.
+    \end{itemize}
+    Por el contrario, TCP/IP no estableció originalmente esta separación (por ejemplo, la capa de interred ofrece prácticamente como únicas primitivas \texttt{SEND IP PACKET} y \texttt{RECEIVE IP PACKET}), lo que dificulta sustituir protocolos o utilizar el modelo como guía de diseño para tecnologías nuevas.
+
+    \item \textbf{Orden de concepción (modelo frente a protocolos):}
+    En OSI se diseñó primero el modelo de referencia antes de que existieran sus protocolos. Esto evitó sesgos hacia una tecnología particular, pero provocó fallas de diseño por falta de experiencia operativa: la capa de enlace de datos contemplaba originalmente solo enlaces punto a punto (obligando a añadir luego la subcapa MAC para redes de difusión) y no se previó adecuadamente la interconexión de redes heterogéneas (debiendo incorporarse subcapas de convergencia). En TCP/IP ocurrió lo inverso: primero se desarrollaron e implementaron los protocolos en ARPANET e Internet, y el modelo surgió posteriormente para describirlos. Los protocolos encajan con exactitud en el modelo, pero este resulta inutilizable para describir otras pilas de protocolos.
+
+    \item \textbf{Número y granularidad de capas:}
+    OSI define siete capas mientras que TCP/IP define cuatro. TCP/IP omite las capas de Sesión y Presentación al considerarlas innecesarias en la mayoría de las aplicaciones (si una aplicación necesita sincronización, control de diálogo o conversión de sintaxis de datos, lo resuelve internamente). Asimismo, TCP/IP no distingue entre capa física y capa de enlace de datos.
+
+    \item \textbf{Modos de servicio (orientado a conexión frente a sin conexión):}
+    Ambos modelos invierten las opciones disponibles en las capas de red y transporte:
+    \begin{itemize}
+        \item Capa de red / interred: OSI soporta tanto el modo orientado a conexión como el modo sin conexión. TCP/IP soporta exclusivamente el modo sin conexión mediante IP (priorizando la tolerancia a fallas en los enrutadores intermedios).
+        \item Capa de transporte: OSI soporta únicamente comunicación orientada a conexión, bajo el criterio de que el servicio de transporte es el directamente visible para el usuario. TCP/IP soporta ambos modos: orientado a conexión y confiable mediante \textbf{TCP}, y sin conexión ni garantías de entrega mediante \textbf{UDP}, lo cual resulta indispensable para consultas simples de petición-respuesta (como DNS) y aplicaciones multimedia en tiempo real.
+    \end{itemize}
+\end{enumerate}
+
+\paragraph{Críticas a ambos modelos y síntesis en el modelo híbrido}
+
+Ninguno de los dos modelos está exento de deficiencias técnicas o de diseño:
+
+\begin{itemize}
+    \item \textbf{Críticas al modelo y protocolos OSI:}
+    \begin{itemize}
+        \item Mala sincronización: Los estándares OSI se publicaron demasiado tarde, cuando TCP/IP ya estaba ampliamente desplegado en el ámbito académico y comenzaba a recibir inversión comercial.
+        \item Deficiencias técnicas: La división en siete capas respondió más a compromisos políticos que técnicos. Las capas de Sesión y Presentación quedaron casi vacías, mientras que Enlace de datos y Red resultaron sobrecargadas. Además, especificaciones excesivamente complejas y la repetición innecesaria de funciones (control de errores, control de flujo y direccionamiento en múltiples capas) volvieron ineficientes los protocolos.
+        \item Malas implementaciones y factores políticos: Las primeras implementaciones de OSI fueron voluminosas y lentas, contrastando con la implementación gratuita y eficiente de TCP/IP integrada en BSD UNIX. A ello se sumó el rechazo de la comunidad técnica ante lo que se percibía como una imposición burocrática gubernamental.
+    \end{itemize}
+
+    \item \textbf{Críticas al modelo de referencia TCP/IP:}
+    \begin{itemize}
+        \item No separa de forma limpia servicios, interfaces y protocolos.
+        \item Carece de generalidad para modelar arquitecturas distintas de Internet.
+        \item La denominada ``capa de enlace'' no es propiamente una capa protocolar, sino una interfaz entre el host y el medio de transmisión, omitiendo la separación esencial entre la capa física (transmisión de bits sobre cobre, fibra o radio) y la capa de enlace de datos (delimitación de tramas, control de acceso al medio y control de errores en el enlace).
+        \item Conserva protocolos heredados diseñados de forma ad hoc (como TELNET) difíciles de reemplazar por su adopción masiva.
+    \end{itemize}
+\end{itemize}
+
+Para superar las limitaciones de ambos enfoques en el estudio y diseño de redes modernas, se adopta el \textbf{modelo híbrido de cinco capas}: conserva los niveles 1 a 4 y 7 de OSI (\textit{Física, Enlace, Red, Transporte y Aplicación}), eliminando las capas de Sesión y Presentación por su escasa utilidad independiente y separando explícitamente el nivel físico del enlace de datos, sobre el cual operan los protocolos de la familia TCP/IP y estándares modernos de acceso.
