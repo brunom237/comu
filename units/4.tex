@@ -165,16 +165,38 @@ Tras detectar una colisión, el tiempo se divide en ranuras discretas (equivalen
 
 El límite superior del intervalo crece exponencialmente para dispersar los intentos de transmisión y evitar que las estaciones colisionen repetidamente bajo alta carga. El exponente máximo se encuentra tras la décima colisión (congelando el intervalo en $[0, 1023]$). Si el proceso fracasa tras 16 colisiones consecutivas, el hardware aborta la transmisión y notifica la falla a la capa superior.
 
-\subsubsection{Evolución Tecnológica}
+\subsubsection{Evolución Tecnológica y Estándares Ethernet}
 
-El diseño de Ethernet escaló en ancho de banda manteniendo invariable el formato de trama para garantizar la compatibilidad hacia atrás.
+La arquitectura Ethernet escaló en ancho de banda manteniendo invariable el formato y tamaño de trama (mínimo de 64 bytes y máximo de 1500 bytes de carga útil) para garantizar la compatibilidad hacia atrás entre generaciones.
 
 \begin{itemize}
-    \item \textbf{Ethernet Conmutada:} Se sustituyen los concentradores (hubs) por conmutadores (switches). Un switch aísla eléctricamente cada puerto, fragmentando el dominio de colisión global. Un switch se encarga de tomar un paquete recibido por un puerto y redireccionarlo al destino correspondiente. Al interconectar dispositivos punto a punto contra el switch, la red opera en modo \textbf{Full-Duplex} (transmisión y recepción simultáneas en canales físicos separados). Físicamente, las colisiones se vuelven imposibles y el algoritmo CSMA/CD se deshabilita.
-    
-    \item \textbf{Fast Ethernet (100 Mbps):} Multiplicó la tasa de transferencia por un factor de 10. Para preservar el límite de CSMA/CD y mantener el tamaño mínimo de 64 bytes operando en Half-Duplex, el diámetro físico máximo permitido para la red se redujo en un factor de 10.
-    
-    \item \textbf{Gigabit Ethernet (1 Gbps) y superiores:} Introdujo mecanismos lógicos (extensión de portadora y ráfagas de tramas) para evitar que el diámetro máximo de red colapsara a unos impracticables 25 metros (esto debido a la necesidad de reducir el diámetro físico con el objetivo de aumentar la velocidad de transmisión). Sin embargo, en implementaciones reales, Gigabit y 10-Gigabit Ethernet se despliegan exclusivamente sobre hardware conmutado en modo Full-Duplex, volviendo obsoleto el uso de CSMA/CD.
+    \item \textbf{10BASE-T (Ethernet Clásica - 10 Mbps):}
+    \begin{itemize}
+        \item \textbf{Velocidad:} 10 Mbps.
+        \item \textbf{Medio físico y Alcance:} Cable de par trenzado no blindado (UTP Categoría 3 o 5) con conectores RJ-45. Alcance máximo de 100 metros por segmento.
+        \item \textbf{Codificación y Operación:} Codificación Manchester. Reemplazó al cable coaxial introduciendo topología en estrella centrada en hubs. Todas las estaciones comparten un único dominio de colisión mediante CSMA/CD.
+    \end{itemize}
+
+    \item \textbf{100BASE-T / Fast Ethernet (100 Mbps):}
+    \begin{itemize}
+        \item \textbf{Velocidad:} 100 Mbps (multiplicó la tasa por un factor de 10).
+        \item \textbf{Medio físico y Alcance:} UTP Categoría 5 (variante 100BASE-TX sobre 2 pares) o Categoría 3 (variante 100BASE-T4 sobre 4 pares). Alcance máximo de 100 metros.
+        \item \textbf{Codificación y Mecanismos:} Codificación 4B/5B a 125 MHz en 100BASE-TX. Para preservar el límite de CSMA/CD y mantener la trama mínima de 64 bytes en Half-Duplex, el diámetro físico global de la red se redujo en un factor de 10.
+    \end{itemize}
+
+    \item \textbf{Ethernet Conmutada y Modo Full-Duplex:}
+    \begin{itemize}
+        \item \textbf{Dispositivo central:} Sustitución de concentradores (\textit{hubs}) por conmutadores (\textit{switches}).
+        \item \textbf{Aislamiento de Colisiones:} El \textit{switch} fragmenta el dominio de colisión global, aislando cada puerto en su propio dominio independiente y reenviando tramas según su dirección MAC.
+        \item \textbf{Operación Full-Duplex:} Permite transmisión y recepción simultáneas en canales físicos separados. Físicamente las colisiones se vuelven imposibles y el algoritmo CSMA/CD se deshabilita.
+    \end{itemize}
+
+    \item \textbf{1000BASE-T / Gigabit Ethernet (1 Gbps) y superiores:}
+    \begin{itemize}
+        \item \textbf{Velocidad:} 1 Gbps (1000 Mbps) y posteriormente 10 Gbps.
+        \item \textbf{Medio físico y Alcance:} UTP Categoría 5e/6 utilizando los 4 pares de hilos simultánea y bidireccionalmente. Alcance máximo de 100 metros.
+        \item \textbf{Mecanismos:} Para el modo Half-Duplex incorporó extensión de portadora y ráfagas de tramas (\textit{frame bursting}) para evitar reducir el diámetro de red a unos impracticables 25 metros. En implementaciones reales se despliega exclusivamente sobre \textit{hardware} conmutado en Full-Duplex, dejando en desuso CSMA/CD.
+    \end{itemize}
 \end{itemize}
 
 \begin{obs}

@@ -286,17 +286,17 @@ La siguiente figura ilustra la correspondencia estructural entre las siete capas
 
 \textbf{Diferencias clave entre ambos modelos}
 
-Más allá de las similitudes funcionales, existen diferencias estructurales y de diseño que se sintetizan en el siguiente cuadro.
+Más allá de las similitudes funcionales, existen diferencias estructurales y de diseño.
 
 \begin{enumerate}
     \item \textbf{Distinción entre servicios, interfaces y protocolos:}
-    La principal contribución conceptual de OSI es separar explícitamente tres nociones (análogas a la encapsulación en programación orientada a objetos):
+    La principal contribución conceptual de OSI es separar explícitamente tres nociones:
     \begin{itemize}
         \item Servicio: Define la semántica de la capa (qué operaciones ofrece a la capa superior), sin especificar cómo se accede a ellas ni cómo se implementan.
         \item Interfaz: Indica a los procesos de la capa superior cómo invocar los servicios (parámetros de entrada y resultados esperados).
         \item Protocolo: Conjunto de reglas y formatos de mensaje que rigen la comunicación horizontal entre entidades pares de una misma capa. Una capa puede reemplazar su protocolo por otro sin afectar a las capas adyacentes, siempre que respete la interfaz y el servicio.
     \end{itemize}
-    Por el contrario, TCP/IP no estableció originalmente esta separación (por ejemplo, la capa de interred ofrece prácticamente como únicas primitivas \texttt{SEND IP PACKET} y \texttt{RECEIVE IP PACKET}), lo que dificulta sustituir protocolos o utilizar el modelo como guía de diseño para tecnologías nuevas.
+    Por el contrario, TCP/IP no estableció esta separación, lo que dificulta sustituir protocolos o utilizar el modelo como guía de diseño para tecnologías nuevas.
 
     \item \textbf{Orden de concepción (modelo frente a protocolos):}
     En OSI se diseñó primero el modelo de referencia antes de que existieran sus protocolos. Esto evitó sesgos hacia una tecnología particular, pero provocó fallas de diseño por falta de experiencia operativa: la capa de enlace de datos contemplaba originalmente solo enlaces punto a punto (obligando a añadir luego la subcapa MAC para redes de difusión) y no se previó adecuadamente la interconexión de redes heterogéneas (debiendo incorporarse subcapas de convergencia). En TCP/IP ocurrió lo inverso: primero se desarrollaron e implementaron los protocolos en ARPANET e Internet, y el modelo surgió posteriormente para describirlos. Los protocolos encajan con exactitud en el modelo, pero este resulta inutilizable para describir otras pilas de protocolos.
@@ -308,29 +308,6 @@ Más allá de las similitudes funcionales, existen diferencias estructurales y d
     Ambos modelos invierten las opciones disponibles en las capas de red y transporte:
     \begin{itemize}
         \item Capa de red / interred: OSI soporta tanto el modo orientado a conexión como el modo sin conexión. TCP/IP soporta exclusivamente el modo sin conexión mediante IP (priorizando la tolerancia a fallas en los enrutadores intermedios).
-        \item Capa de transporte: OSI soporta únicamente comunicación orientada a conexión, bajo el criterio de que el servicio de transporte es el directamente visible para el usuario. TCP/IP soporta ambos modos: orientado a conexión y confiable mediante \textbf{TCP}, y sin conexión ni garantías de entrega mediante \textbf{UDP}, lo cual resulta indispensable para consultas simples de petición-respuesta (como DNS) y aplicaciones multimedia en tiempo real.
+        \item Capa de transporte: OSI soporta únicamente comunicación orientada a conexión, bajo el criterio de que el servicio de transporte es el directamente visible para el usuario. TCP/IP soporta ambos modos.
     \end{itemize}
 \end{enumerate}
-
-\paragraph{Críticas a ambos modelos y síntesis en el modelo híbrido}
-
-Ninguno de los dos modelos está exento de deficiencias técnicas o de diseño:
-
-\begin{itemize}
-    \item \textbf{Críticas al modelo y protocolos OSI:}
-    \begin{itemize}
-        \item Mala sincronización: Los estándares OSI se publicaron demasiado tarde, cuando TCP/IP ya estaba ampliamente desplegado en el ámbito académico y comenzaba a recibir inversión comercial.
-        \item Deficiencias técnicas: La división en siete capas respondió más a compromisos políticos que técnicos. Las capas de Sesión y Presentación quedaron casi vacías, mientras que Enlace de datos y Red resultaron sobrecargadas. Además, especificaciones excesivamente complejas y la repetición innecesaria de funciones (control de errores, control de flujo y direccionamiento en múltiples capas) volvieron ineficientes los protocolos.
-        \item Malas implementaciones y factores políticos: Las primeras implementaciones de OSI fueron voluminosas y lentas, contrastando con la implementación gratuita y eficiente de TCP/IP integrada en BSD UNIX. A ello se sumó el rechazo de la comunidad técnica ante lo que se percibía como una imposición burocrática gubernamental.
-    \end{itemize}
-
-    \item \textbf{Críticas al modelo de referencia TCP/IP:}
-    \begin{itemize}
-        \item No separa de forma limpia servicios, interfaces y protocolos.
-        \item Carece de generalidad para modelar arquitecturas distintas de Internet.
-        \item La denominada ``capa de enlace'' no es propiamente una capa protocolar, sino una interfaz entre el host y el medio de transmisión, omitiendo la separación esencial entre la capa física (transmisión de bits sobre cobre, fibra o radio) y la capa de enlace de datos (delimitación de tramas, control de acceso al medio y control de errores en el enlace).
-        \item Conserva protocolos heredados diseñados de forma ad hoc (como TELNET) difíciles de reemplazar por su adopción masiva.
-    \end{itemize}
-\end{itemize}
-
-Para superar las limitaciones de ambos enfoques en el estudio y diseño de redes modernas, se adopta el \textbf{modelo híbrido de cinco capas}: conserva los niveles 1 a 4 y 7 de OSI (\textit{Física, Enlace, Red, Transporte y Aplicación}), eliminando las capas de Sesión y Presentación por su escasa utilidad independiente y separando explícitamente el nivel físico del enlace de datos, sobre el cual operan los protocolos de la familia TCP/IP y estándares modernos de acceso.
