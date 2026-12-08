@@ -137,7 +137,7 @@ Cabe destacar que las propias tramas RTS aún pueden colisionar (si dos estacion
 
 Ethernet es el estándar dominante en redes de área local (LAN) alámbricas. Existen dos tipos de Ethernet: Ethernet clásica, que resuelve el problema de acceso múltiple mediante el uso de las técnicas que hemos estudiado en esta sección; el segundo tipo es la Ethernet conmutada, en donde los dispositivos llamados switches se utilizan para conectar distintas computadoras. Es importante mencionar que, aunque se hace referencia a ambas como Ethernet, son muy diferentes. La Ethernet clásica es la forma original que operaba a tasas de transmisión de 3 a 10 Mbps. La Ethernet conmutada es en lo que se convirtió la Ethernet y opera a 100, 1000 y 10000 Mbps. Actualmente, en la práctica sólo se utiliza Ethernet conmutada.
 
-A nivel físico, la Ethernet clásica utiliza un cable coaxial grueso o delgado, mientras que la Ethernet conmutada utiliza cables de par trenzado o fibra óptica. Se tendía un cable a lo largo de un edificio y se conectaban las computadoras a este cable mediante un conector. La Ethernet conmutada utiliza un dispositivo mediador llamado switch, que tiene varios puertos, cada uno de los cuales se conecta a una computadora mediante un cable de par trenzado o fibra óptica.
+A nivel físico, la Ethernet clásica comenzó utilizando cable coaxial grueso (10BASE5) o delgado (10BASE2) en topología de bus, y posteriormente evolucionó hacia cables de par trenzado conectados a hubs en topología física de estrella (10BASE-T), manteniendo siempre un único canal lógico compartido administrado por CSMA/CD. Por su parte, la Ethernet conmutada mantiene el uso de par trenzado o fibra óptica, pero reemplaza el hub por un switch multipuerto que aísla los dominios de colisión.
 
 
 \subsubsection{Formato de la Trama y Restricciones Físicas}
@@ -170,32 +170,32 @@ El límite superior del intervalo crece exponencialmente para dispersar los inte
 La arquitectura Ethernet escaló en ancho de banda manteniendo invariable el formato y tamaño de trama (mínimo de 64 bytes y máximo de 1500 bytes de carga útil) para garantizar la compatibilidad hacia atrás entre generaciones.
 
 \begin{itemize}
-    \item \textbf{10BASE-T (Ethernet Clásica - 10 Mbps):}
+    \item \textbf{10BASE-T (Ethernet Clásica):}
     \begin{itemize}
         \item \textbf{Velocidad:} 10 Mbps.
         \item \textbf{Medio físico y Alcance:} Cable de par trenzado no blindado (UTP Categoría 3 o 5) con conectores RJ-45. Alcance máximo de 100 metros por segmento.
         \item \textbf{Codificación y Operación:} Codificación Manchester. Reemplazó al cable coaxial introduciendo topología en estrella centrada en hubs. Todas las estaciones comparten un único dominio de colisión mediante CSMA/CD.
     \end{itemize}
 
-    \item \textbf{100BASE-T / Fast Ethernet (100 Mbps):}
+    \item \textbf{100BASE-T / Fast Ethernet:}
     \begin{itemize}
-        \item \textbf{Velocidad:} 100 Mbps (multiplicó la tasa por un factor de 10).
+        \item \textbf{Velocidad:} 100 Mbps.
         \item \textbf{Medio físico y Alcance:} UTP Categoría 5 (variante 100BASE-TX sobre 2 pares) o Categoría 3 (variante 100BASE-T4 sobre 4 pares). Alcance máximo de 100 metros.
         \item \textbf{Codificación y Mecanismos:} Codificación 4B/5B a 125 MHz en 100BASE-TX. Para preservar el límite de CSMA/CD y mantener la trama mínima de 64 bytes en Half-Duplex, el diámetro físico global de la red se redujo en un factor de 10.
     \end{itemize}
 
     \item \textbf{Ethernet Conmutada y Modo Full-Duplex:}
     \begin{itemize}
-        \item \textbf{Dispositivo central:} Sustitución de concentradores (\textit{hubs}) por conmutadores (\textit{switches}).
-        \item \textbf{Aislamiento de Colisiones:} El \textit{switch} fragmenta el dominio de colisión global, aislando cada puerto en su propio dominio independiente y reenviando tramas según su dirección MAC.
+        \item \textbf{Dispositivo central:} Sustitución de hubs por switches.
+        \item \textbf{Aislamiento de Colisiones:} El switch fragmenta el dominio de colisión global, aislando cada puerto en su propio dominio independiente y reenviando tramas según su dirección MAC.
         \item \textbf{Operación Full-Duplex:} Permite transmisión y recepción simultáneas en canales físicos separados. Físicamente las colisiones se vuelven imposibles y el algoritmo CSMA/CD se deshabilita.
     \end{itemize}
 
-    \item \textbf{1000BASE-T / Gigabit Ethernet (1 Gbps) y superiores:}
+    \item \textbf{1000BASE-T / Gigabit Ethernet y superiores:}
     \begin{itemize}
-        \item \textbf{Velocidad:} 1 Gbps (1000 Mbps) y posteriormente 10 Gbps.
+        \item \textbf{Velocidad:} 1 Gbps y posteriormente 10 Gbps.
         \item \textbf{Medio físico y Alcance:} UTP Categoría 5e/6 utilizando los 4 pares de hilos simultánea y bidireccionalmente. Alcance máximo de 100 metros.
-        \item \textbf{Mecanismos:} Para el modo Half-Duplex incorporó extensión de portadora y ráfagas de tramas (\textit{frame bursting}) para evitar reducir el diámetro de red a unos impracticables 25 metros. En implementaciones reales se despliega exclusivamente sobre \textit{hardware} conmutado en Full-Duplex, dejando en desuso CSMA/CD.
+        \item \textbf{Mecanismos:} Para el modo Half-Duplex incorporó extensión de portadora y ráfagas de tramas para evitar reducir el diámetro de red a unos impracticables 25 metros. En implementaciones reales se despliega exclusivamente sobre hardware conmutado en Full-Duplex, dejando en desuso CSMA/CD.
     \end{itemize}
 \end{itemize}
 
@@ -203,14 +203,14 @@ La arquitectura Ethernet escaló en ancho de banda manteniendo invariable el for
   Antes que los switches, se utilizaban \textbf{concentradores (hubs)} para interconectar las computadoras. Un concentrador es un dispositivo que repite la señal que recibe en todos sus puertos, por lo que todas las computadoras conectadas a él comparten el mismo canal de comunicación. Esto genera colisiones y obliga a utilizar CSMA/CD.
 \end{obs}
 
-\paragraph{Bridges y segmentación de dominios}
+\textbf{Bridges y segmentación de dominios}
 
 Para superar la degradación de rendimiento de las redes basadas en hubs sin dividir la red en subredes IP independientes, se introdujeron los \textbf{bridges}. Un puente es un dispositivo que opera en la \textbf{capa de enlace de datos} y permite interconectar dos o más segmentos de red LAN (incluso con distintas tecnologías físicas o de subcapa MAC, como Ethernet y Wi-Fi) para que funcionen lógicamente como una única LAN.
 
 Sus funciones y mecanismos fundamentales son:
 
 \begin{itemize}
-    \item \textbf{Aislamiento de dominios de colisión:} El puente almacena y reenvía tramas completas, verificando su suma de comprobación. De este modo, las colisiones ocurridas en un segmento no se propagan hacia los demás puertos, reduciendo la contención del medio y aumentando el ancho de banda efectivo total. No obstante, todo el conjunto sigue conformando un único dominio de difusión.
+    \item \textbf{Aislamiento de dominios de colisión:} El puente almacena y reenvía tramas completas, verificando su suma de comprobación. De este modo, las colisiones ocurridas en un segmento no se propagan hacia los demás puertos. No obstante, todo el conjunto sigue conformando un único dominio de difusión.
     \item \textbf{Backward learning:} Los puentes operan de forma transparente (sin requerir configuración manual de direcciones). Mantienen una tabla de reenvío en memoria que asocia direcciones MAC con puertos físicos y marcas temporales de expiración. Cada vez que llega una trama por un puerto $p$, el puente inspecciona su dirección MAC de origen y registra que dicho host es alcanzable a través de $p$.
     \item \textbf{Filtrado, reenvío e inundación:} Al consultar la dirección MAC de destino de una trama recibida por el puerto $p$, el puente aplica tres reglas:
     \begin{enumerate}
@@ -221,8 +221,6 @@ Sus funciones y mecanismos fundamentales son:
     \item \textbf{Prevención de bucles:} Para brindar tolerancia a fallas mediante enlaces redundantes entre puentes sin provocar difusiones infinitas, se emplea el protocolo spanning tree, que construye una topología lógica en árbol libre de ciclos deshabilitando temporalmente los enlaces redundantes.
 \end{itemize}
 
-Históricamente, los puentes contaban con pocos puertos (típicamente de 2 a 4) y procesaban las tramas por software mediante una CPU general. Al escalar el número de puertos hasta asignar un puerto dedicado por cada estación final y trasladar la lógica de conmutación a circuitos integrados específicos, los puentes evolucionaron directamente hacia los switches, capaces de conmutar múltiples tramas simultáneamente.
-
 El siguiente cuadro resume las diferencias arquitectónicas y operativas entre los principales dispositivos de red según la capa en la que operan y la gestión que realizan sobre los dominios de colisión y difusión.
 
 \begin{table}[htbp]
@@ -231,18 +229,31 @@ El siguiente cuadro resume las diferencias arquitectónicas y operativas entre l
     \renewcommand{\arraystretch}{1.25}
     \begin{tabular}{>{\bfseries\raggedright\arraybackslash}p{2.3cm} >{\raggedright\arraybackslash}p{2.5cm} >{\raggedright\arraybackslash}p{2.6cm} >{\raggedright\arraybackslash}p{2.7cm} >{\raggedright\arraybackslash}p{2.7cm}}
         \toprule
-        Criterio & Concentrador (Hub) & Puente (Bridge) & Conmutador (Switch) & Enrutador (Router) \\
+        Criterio & Hub & Bridge & Switch & Router \\
         \midrule
-        Capa OSI / Híbrida & Capa 1 (Física). & Capa 2 (Enlace de datos). & Capa 2 (Enlace de datos). & Capa 3 (Red). \\
-        Unidad de datos & Bits (señales eléctricas u ópticas). & Tramas (\textit{frames}). & Tramas (\textit{frames}). & Paquetes / datagramas. \\
-        Criterio de reenvío & Ninguno (repetición física a todos los puertos). & Dirección MAC (tabla de aprendizaje). & Dirección MAC (tabla CAM en hardware). & Dirección IP (tabla de enrutamiento). \\
-        Dominios de colisión & No segmenta (todos los puertos comparten uno). & Segmenta (1 dominio por cada puerto). & Segmenta (1 dominio por cada puerto). & Segmenta (1 dominio por cada interfaz). \\
-        Dominios de difusión & No segmenta (propaga el \textit{broadcast}). & No segmenta (inunda el \textit{broadcast}). & No segmenta (salvo configuración de VLAN). & Segmenta (no reenvía \textit{broadcast} entre redes). \\
-        Procesamiento y concurrencia & Pasivo/eléctrico; una sola transmisión activa a la vez. & Por software (CPU); baja densidad de puertos. & Por hardware (ASIC); conmutación paralela simultánea. & Por software/hardware especializado; interconecta redes distintas. \\
+        Capa OSI / Híbrida & Capa física & Capa de enlace & Capa de enlace & Capa de red \\
+        Unidad de datos & Bits (señales) & Tramas & Tramas & Paquetes \\
+        Criterio de reenvío & Ninguno (repetición física a todos los puertos) & Dirección MAC (tabla de aprendizaje) & Dirección MAC (tabla CAM en hardware) & Dirección IP (tabla de enrutamiento) \\
+        Dominios de colisión & No segmenta & Segmenta (1 dominio por cada puerto) & Segmenta (1 dominio por cada puerto) & Segmenta (1 dominio por cada interfaz) \\
+        Dominios de difusión & No segmenta (propaga el broadcast) & No segmenta (inunda el broadcast) & No segmenta (salvo configuración de VLAN) & Segmenta (no reenvía broadcast entre redes) \\
         \bottomrule
     \end{tabular}
     \label{tab:comparativa-dispositivos}
 \end{table}
+
+\vspace{5cm}
+
+\subsection{Redes LAN Virtuales (VLAN)}
+
+Una \textbf{VLAN} es una red lógica configurada mediante software sobre switches. Permite desacoplar la lógica de la red (agrupación funcional u organizacional de los equipos) de la estructura física del cableado, posibilitando que múltiples redes lógicas aisladas coexistan sobre una misma infraestructura física.
+
+\textbf{Problemas que resuelve:}
+\begin{itemize}
+    \item \textbf{Seguridad y aislamiento:} Segmenta el tráfico de grupos con distintos niveles de sensibilidad (por ejemplo, servidores públicos frente a terminales internas) impidiendo la comunicación directa entre diferentes VLAN.
+    \item \textbf{Control de carga:} Separa grupos de usuarios que generan alto tráfico para evitar que saturen la capacidad de red de otros sectores.
+    \item \textbf{Contención de broadcast:} Limita el alcance del dominio de difusión. Reduce el impacto del tráfico de descubrimiento (como ARP) y contiene las tormentas de difusión, ya que los switches reenvían las tramas difundidas únicamente a los miembros de la misma VLAN.
+    \item \textbf{Flexibilidad administrativa y aprovechamiento de puertos:} Evita recablear físicamente cuando un usuario cambia de oficina o departamento, y elimina el desperdicio de puertos que implicaría asignar un switch físico dedicado a cada grupo lógico.
+\end{itemize}
 
 \subsection{Redes LAN Inalámbricas}
 

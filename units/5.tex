@@ -210,7 +210,7 @@ Las direcciones IPv6 están compuestas por 128 bits, expandiendo el espacio disp
 Las direcciones Unicast se segmentan según su alcance:
 
 \begin{itemize}
-    \item \textbf{Global:} Direcciones globalmente ruteables en la Internet pública. Estructuralmente constan de un Global Routing Prefix de $n$ bits (típicamente asignado por un registro regional o RIR), un Subnet ID de $n-64$ bits y un Interface ID de $64$ bits. El rango es \texttt{2000::} hasta \texttt{3FFF:FFFF:FFFF:FFFF:FFFF:FFFF:FFFF:FFFF}. La dirección siempre comienza con los bits \texttt{001}.
+    \item \textbf{Global:} Direcciones globalmente ruteables en la Internet pública. Estructuralmente constan de un Global Routing Prefix de $n$ bits (típicamente asignado por un registro regional o RIR), un Subnet ID de $64-n$ bits y un Interface ID de $64$ bits. El rango es \texttt{2000::} hasta \texttt{3FFF:FFFF:FFFF:FFFF:FFFF:FFFF:FFFF:FFFF}. La dirección siempre comienza con los bits \texttt{001}.
     
     \item \textbf{Link Local:} Direcciones válidas estrictamente dentro del enlace físico o segmento local. Jamás son ruteadas. Se generan de manera automática y son fundamentales para protocolos administrativos internos como el descubrimiento de vecinos. La estructura es \texttt{FE80}, luego 48 bits de ceros, y finalmente 64 bits del Interface ID.
     \item \textbf{Unique Local:} Direcciones ruteables de uso exclusivamente privado dentro de una organización o sitio. Su forma general comienza con \texttt{FC00} o \texttt{FD00}, seguidos de 40 bits de Global ID, 16 bits de Subnet ID y 64 bits del Interface ID. El Global ID es generado de manera pseudoaleatoria para garantizar la unicidad dentro de la organización. No son ruteables en Internet global.

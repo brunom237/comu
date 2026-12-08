@@ -10,9 +10,9 @@ Para abstraer las limitaciones de la capa de red y establecer una comunicación 
 
 \begin{itemize}
     \item \textbf{Direccionamiento y multiplexación:} La capa de red enruta paquetes hacia una máquina utilizando una dirección IP. La capa de transporte extiende esta entrega hasta un proceso de aplicación específico utilizando identificadores numéricos denominados puertos. Esto permite multiplexar múltiples flujos de datos de distintas aplicaciones sobre una única conexión de red en el emisor, y demultiplexarlos correctamente en el receptor.
-    \item \textbf{Establecimiento y liberación de conexiones:} En servicios orientados a la conexión, la capa de transporte gestiona el estado lógico de la comunicación. Resuelve problemas críticos de la red, como la aparición repentina de paquetes duplicados retrasados provenientes de conexiones antiguas, utilizando algoritmos formales para establecer y cerrar las conexiones de manera segura.
+    \item \textbf{Establecimiento y liberación de conexiones:} En servicios orientados a la conexión, la capa de transporte gestiona el estado lógico de la comunicación.
     \item \textbf{Control de errores y secuenciamiento:} Protege la integridad de los datos frente a las fallas de la capa de red. Divide los mensajes de la capa de aplicación en segmentos y les asigna números de secuencia. Utiliza checksums para detectar corrupción, y mecanismos de acuse de recibo (ACK) junto con temporizadores para forzar la retransmisión de segmentos perdidos, garantizando la entrega y el reensamblado en el orden original.
-    \item \textbf{Control de flujo:} Soluciona el problema de la asimetría de velocidad entre los extremos. Previene que un emisor rápido sature los buffers de un receptor lento, empleando un esquema de ventana deslizante donde el receptor comunica explícitamente cuánta memoria tiene disponible para recibir datos nuevos.
+    \item \textbf{Control de flujo:} Soluciona el problema de la asimetría de velocidad entre los extremos. Previene que un emisor rápido sature los buffers de un receptor lento.
     \item \textbf{Control de congestión:} A diferencia del control de flujo (que protege al receptor), el control de congestión protege a la red en sí. Evita el colapso operativo de la subred reduciendo la tasa de transmisión de los emisores cuando se detectan pérdidas de segmentos, asumiendo la pérdida como el síntoma primario de congestión en los routers intermedios.
 \end{itemize}
 
@@ -150,23 +150,8 @@ La administración del ciclo de vida de la conexión se realiza mediante interca
 \subsubsection{Silly Window Syndrome y Prevención}
 El \textbf{Silly Window Syndrome} es una degradación del rendimiento que ocurre cuando el emisor o el receptor procesan datos lentamente, provocando la transmisión continua de segmentos con una carga útil mínima (por ejemplo, de un solo octeto). Esto consume ancho de banda innecesario debido a la desproporción entre la cabecera del protocolo y los datos reales, multiplicando el esfuerzo computacional de procesamiento.
 
-Las especificaciones imponen heurísticas en ambos extremos para evitar este fenómeno:
+Se intenta prevenir este fenómeno mediante dos estrategias:
 \begin{itemize}
-    \item \textbf{Lado receptor:} El receptor suprime las actualizaciones de ventanas pequeñas. Luego de anunciar una ventana de tamaño cero, espera a que el búfer acumule espacio libre equivalente al 50\% de su capacidad total, o al menos el tamaño de un segmento máximo (MSS), antes de enviar un nuevo anuncio de ventana. Adicionalmente, implementa \textbf{Delayed ACKs} (con un límite máximo de 500 ms) para reducir el tráfico de confirmaciones y permitir que las actualizaciones de ventana viajen con datos útiles.
+    \item \textbf{Lado receptor:} El receptor evita las actualizaciones de ventanas pequeñas. Luego de anunciar una ventana de tamaño cero, espera a que el búfer acumule espacio libre equivalente al 50\% de su capacidad total, o al menos el tamaño de un segmento máximo (MSS), antes de enviar un nuevo anuncio de ventana. Adicionalmente, implementa \textbf{Delayed ACKs} (con un límite máximo de 500 ms) para reducir el tráfico de confirmaciones y permitir que las actualizaciones de ventana viajen con datos útiles.
     \item \textbf{Lado emisor (algoritmo de Nagle):} Retrasa la transmisión de fragmentos pequeños. Si la aplicación genera datos en cantidades ínfimas y existe información no confirmada en la red, el emisor acumula los octetos en su búfer. TCP no transmitirá un nuevo segmento hasta que logre llenar un MSS completo o hasta que reciba el ACK de los datos enviados previamente.
 \end{itemize}
-
-\subsection{Comparación entre UDP y TCP}
-\begin{center}
-\begin{tabular}{|p{4cm}|p{4.2cm}|p{5.8cm}|}
-\hline
-\textbf{Característica} & \textbf{UDP} & \textbf{TCP} \\ \hline
-\textbf{Modelo de servicio} & Sin conexión, orientado a datagramas. & Orientado a conexión (3-way handshake), flujo continuo de octetos. \\ \hline
-\textbf{Confiabilidad} & No confiable (sin ACK ni retransmisión). & Confiable (secuenciamiento, ACK acumulativos y retransmisión adaptativa). \\ \hline
-\textbf{Ordenamiento} & No garantiza orden de entrega. & Garantiza entrega ordenada al proceso receptor. \\ \hline
-\textbf{Control de flujo y congestión} & Inexistentes. & Ventana deslizante dinámica (flujo) y \texttt{cwnd}/\texttt{ssthresh} (congestión). \\ \hline
-\textbf{Demultiplexación} & Tupla de 2 elementos: \texttt{(IP dest, Puerto dest)}. & Tupla de 4 elementos: \texttt{(IP orig, Puerto orig, IP dest, Puerto dest)}. \\ \hline
-\textbf{Cabecera} & Fija de 8 octetos (baja sobrecarga). & Variable de 20 a 60 octetos. \\ \hline
-\textbf{Casos de uso típicos} & DNS, DHCP, VoIP, streaming en tiempo real, juegos en línea. & HTTP/HTTPS, SMTP, SSH, FTP, transferencias de zona DNS (\texttt{AXFR}). \\ \hline
-\end{tabular}
-\end{center}
